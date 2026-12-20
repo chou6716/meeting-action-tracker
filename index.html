@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meeting Action Tracker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#192c40;font:15px/1.5 system-ui,sans-serif}header{background:white;border-bottom:1px solid #d7e0ea;padding:18px max(5vw,20px);font-weight:700}main{max-width:1200px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.5fr);gap:20px;align-items:start}section,article{border:1px solid #d7e0ea;background:white;padding:20px;border-radius:12px}h1,h2,h3,p{margin:0 0 12px}h1,h2{font-size:19px}h3{font-size:16px}label{display:block;font-weight:550;margin-bottom:10px}input,select,textarea,button{font:inherit}input,textarea,select{display:block;width:100%;border:1px solid #adbbc9;border-radius:6px;padding:8px;background:white;color:inherit}textarea{resize:vertical}button{border:1px solid #adbbc9;border-radius:7px;background:white;color:#205588;padding:6px 12px;cursor:pointer}button:disabled{opacity:.5;cursor:default}button[aria-pressed=true],#extract{background:#23598a;color:white}blockquote{white-space:pre-wrap;border-left:3px solid #c8d5df;padding-left:10px;margin:9px 0;color:#445769}.question{background:#fff6dc;border:1px solid #e6d19e;padding:14px;border-radius:8px;margin-bottom:12px}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.head{justify-content:space-between}article{margin:10px 0}small,#feedback{color:#4b6074}.comment{white-space:pre-wrap;overflow-wrap:anywhere;line-height:20px;margin-top:6px}#manual{margin-top:12px}@media(max-width:720px){main{grid-template-columns:1fr;margin:16px auto}}
+</style>
+<header>Meeting Action Tracker</header>
+<main><section><h1>Meeting notes</h1><label>Sample meeting<select id="sample"></select></label>
+<label>Transcript<textarea id="notes" rows="10"></textarea></label>
+<button id="extract">Extract action items</button>
+<p><small>Sample mode uses saved results for the meetings listed above.</small></p>
+<p id="feedback" role="status"></p></section>
+<section><div class="toolbar head"><h2>Action items</h2><button id="copy" disabled>Copy resolved list</button></div>
+<div id="questions"></div><div id="tasks"></div><p id="count" role="status">Extract a sample meeting to review its action items.</p>
+<textarea id="manual" aria-label="Resolved list for manual copying" readonly hidden></textarea></section></main>
+<template id="card"><article><div class="toolbar head"><h3></h3><div><button class="edit">Edit</button> <button class="remove">Remove</button></div></div>
+<div class="fields" hidden><label>Task<input></label><label>Owner<input></label><label>Deadline<input></label></div>
+<p class="meta"></p><blockquote></blockquote><div class="toolbar"><button class="resolved" aria-pressed="false">Resolved</button><button class="pending" aria-pressed="true">Pending</button></div>
+<label>Reason<textarea rows="2"></textarea></label><button class="enter" disabled>Enter</button><div class="comments" role="log" aria-label="Recorded comments"></div></article></template>
+<script type="application/json" id="samples">
+[
+  {
+    "id": "confirmed-and-unresolved",
+    "transcript": "Ava: I'll circulate the minutes.\nEli: Could we publish the recording too?\nAva: We still need a decision on whether it can be shared.",
+    "actions": [
+      {
+        "task": "Circulate the minutes",
+        "owner": "Ava",
+        "deadline": null,
+        "evidence": [
+          "I'll circulate the minutes."
+        ]
+      },
+      {
+        "task": "Decide whether to publish the recording",
+        "owner": null,
+        "deadline": null,
+        "evidence": [
+          "Could we publish the recording too?",
+          "We still need a decision on whether it can be shared."
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "passage": "Eli: Could we publish the recording too?\nAva: We still need a decision on whether it can be shared.",
+        "question": "Was publishing the recording approved?"
+      }
+    ]
+  },
+  {
+    "id": "completed-work",
+    "transcript": "Ben: I sent the signed agreement on Tuesday.\nRina: Thanks, that closes it.",
+    "actions": [],
+    "questions": []
+  },
+  {
+    "id": "unresolved-proposal",
+    "transcript": "Tom: Did we approve our agenda?\nTim: Yes, we approved the agenda last Thursday.\nTom: Lets shorten our meeting time on the next go around, the meeting was far too long and I was really bored.\nTim: Sure Tom, despite the CEO almost fired us, we shouldn't make the meeting shorter while the CEO is present.\nTom: I don't care about the CEO.",
+    "actions": [],
+    "questions": [
+      {
+        "passage": "Tom: Lets shorten our meeting time on the next go around, the meeting was far too long and I was really bored.\nTim: Sure Tom, despite the CEO almost fired us, we shouldn't make the meeting shorter while the CEO is present.\nTom: I don't care about the CEO.",
+        "question": "Did Tom and Tim agree to shorten the next meeting?"
+      }
+    ]
+  }
+]
+</script>
+<script>
+const byId=id=>document.getElementById(id);
+const samples=JSON.parse(byId("samples").textContent);
+const notes=byId("notes"), picker=byId("sample"), tasks=byId("tasks"), copy=byId("copy");
+const names={"confirmed-and-unresolved":"Minutes and recording","completed-work":"Completed agreement","unresolved-proposal":"Meeting duration"};
+let active=null;
+for(const sample of samples) picker.add(new Option(names[sample.id],sample.id));
+function selectSample(){notes.value=samples.find(s=>s.id===picker.value).transcript; byId("feedback").textContent="";}
+picker.onchange=selectSample;
+selectSample();
+function updateCount(){
+ const total=tasks.children.length, resolved=tasks.querySelectorAll(".resolved[aria-pressed=true]").length;
+ byId("count").textContent=total?resolved+" of "+total+" tasks resolved":"No action items found.";
+ copy.disabled=!resolved;
+ byId("manual").hidden=true;
+}
+function addComment(container,text){
+ const entry=document.createElement("div");
+ entry.className="comment";
+ container.append(entry);
+ const chars=Array.from(text);
+ let width=-1;
+ function fit(){
+  if(width===entry.clientWidth)return;
+  width=entry.clientWidth;
+  entry.textContent=text;
+  if(entry.offsetHeight<=40)return;
+  let low=0,high=chars.length;
+  while(low<high){
+   const mid=Math.ceil((low+high)/2);
+   entry.textContent=chars.slice(0,mid).join("")+".....";
+   if(entry.offsetHeight<=40)low=mid;else high=mid-1;
+  }
+  entry.textContent=chars.slice(0,low).join("")+".....";
+ }
+ fit();
+ const observer=new ResizeObserver(fit);
+ observer.observe(entry);
+ entry.addEventListener("discard",()=>observer.disconnect(),{once:true});
+}
+function discard(node){node.querySelectorAll(".comment").forEach(el=>el.dispatchEvent(new Event("discard")));}
+function addTask(item){
+ const row=byId("card").content.firstElementChild.cloneNode(true);
+ const el=selector=>row.querySelector(selector);
+ const fields=el(".fields"), inputs=fields.querySelectorAll("input");
+ function show(){
+  el("h3").textContent=item.task;
+  el(".meta").textContent="Owner: "+(item.owner||"Unassigned")+" · Due: "+(item.deadline||"Unspecified");
+ }
+ function resolve(value){
+  el(".resolved").setAttribute("aria-pressed",String(value));
+  el(".pending").setAttribute("aria-pressed",String(!value));
+  updateCount();
+ }
+ el("blockquote").textContent=item.evidence.join("\n");
+ el(".edit").onclick=()=>{
+  if(fields.hidden){
+   [item.task,item.owner,item.deadline].forEach((v,i)=>inputs[i].value=v||"");
+   fields.hidden=false; el(".edit").textContent="Save"; inputs[0].focus();
+  }else{
+   if(!inputs[0].value.trim()){inputs[0].focus();return;}
+   [item.task,item.owner,item.deadline]=Array.from(inputs,i=>i.value.trim());
+   fields.hidden=true;el(".edit").textContent="Edit";show();updateCount();
+  }
+ };
+ el(".remove").onclick=()=>{discard(row);row.remove();updateCount();};
+ el(".resolved").onclick=()=>resolve(true);
+ el(".pending").onclick=()=>resolve(false);
+ const reason=el("textarea"), enter=el(".enter");
+ reason.oninput=()=>enter.disabled=!reason.value.trim();
+ enter.onclick=()=>{if(!reason.value.trim())return;addComment(el(".comments"),reason.value);reason.value="";enter.disabled=true;reason.focus();};
+ show();tasks.append(row);
+}
+byId("extract").onclick=()=>{
+ const sample=samples.find(s=>s.transcript.trim()===notes.value.trim());
+ if(!sample){byId("feedback").textContent="Choose a sample meeting to extract. Your current review is still available.";return;}
+ if(active===sample){byId("feedback").textContent="This meeting is already open for review.";return;}
+ if(active&&!confirm("Replace the current review with this sample?"))return;
+ active=sample;discard(tasks);tasks.replaceChildren();byId("questions").replaceChildren();
+ for(const q of sample.questions){
+  const box=document.createElement("div");box.className="question";
+  const heading=document.createElement("strong");heading.textContent="Review question";
+  const question=document.createElement("p");question.textContent=q.question;
+  const passage=document.createElement("blockquote");passage.textContent=q.passage;
+  box.append(heading,question,passage);byId("questions").append(box);
+ }
+ sample.actions.forEach(item=>addTask({...item}));
+ updateCount();byId("feedback").textContent="Reviewing "+names[sample.id]+".";
+};
+copy.onclick=async()=>{
+ const list=Array.from(tasks.children).filter(row=>row.querySelector(".resolved").getAttribute("aria-pressed")==="true")
+  .map(row=>row.querySelector("h3").textContent+" — "+row.querySelector(".meta").textContent).join("\n");
+ try{await navigator.clipboard.writeText(list);byId("feedback").textContent="Resolved list copied.";}
+ catch{const field=byId("manual");field.value=list;field.hidden=false;field.select();byId("feedback").textContent="Press Ctrl+C or Command+C to copy the selected list.";}
+};
+</script></html>
