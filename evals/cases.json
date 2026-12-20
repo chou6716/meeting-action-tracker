@@ -1,0 +1,97 @@
+[
+  {
+    "id": "agenda-handoff",
+    "transcript": "Nina: I’ll send the revised agenda to the client by Thursday.\nOmar: I’m speaking with the client anyway. I’ll take over sending it. Does Thursday still work?\nNina: Yes. I’ll get you the revised agenda by Wednesday afternoon so you have time to review it.\nLeah: A one-page budget summary might be useful alongside it.\nOmar: Let’s ask the client whether they want a summary before we draft one.",
+    "expected_actions": [
+      {
+        "task": "Get the revised agenda to Omar",
+        "owner": "Nina",
+        "deadline": "by Wednesday afternoon",
+        "evidence": ["I’ll get you the revised agenda by Wednesday afternoon so you have time to review it."]
+      },
+      {
+        "task": "Send the revised agenda to the client",
+        "owner": "Omar",
+        "deadline": "by Thursday",
+        "evidence": ["I’ll send the revised agenda to the client by Thursday.", "I’ll take over sending it. Does Thursday still work?", "Yes."]
+      },
+      {
+        "task": "Ask the client whether they want a one-page budget summary",
+        "owner": null,
+        "deadline": null,
+        "evidence": ["A one-page budget summary might be useful alongside it.", "Let’s ask the client whether they want a summary before we draft one."]
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "unresolved-proposal",
+    "transcript": "Tom: Did we approve our agenda?\nTim: Yes, we approved the agenda last Thursday.\nTom: Lets shorten our meeting time on the next go around, the meeting was far too long and I was really bored.\nTim: Sure Tom, despite the CEO almost fired us, we shouldn't make the meeting shorter while the CEO is present.\nTom: I don't care about the CEO.",
+    "expected_actions": [],
+    "expected_review_items": [
+      {
+        "passage": "Tom: Lets shorten our meeting time on the next go around, the meeting was far too long and I was really bored.\nTim: Sure Tom, despite the CEO almost fired us, we shouldn't make the meeting shorter while the CEO is present.\nTom: I don't care about the CEO.",
+        "question": "Did Tom and Tim agree to shorten the next meeting?"
+      }
+    ],
+    "rationale": "The agenda was already approved. Tom proposes shortening the next meeting, but Tim raises a condition and the discussion ends without a decision. Omit proposals that remain unresolved."
+  },
+  {
+    "id": "completed-work",
+    "transcript": "Ben: I sent the signed agreement on Tuesday.\nRina: Thanks, that closes it.",
+    "expected_actions": [],
+    "expected_review_items": []
+  },
+  {
+    "id": "suggestion-declined",
+    "transcript": "Rina: Could we include a video in the launch email?\nBen: Let's skip the video for this launch.\nRina: Agreed.",
+    "expected_actions": [],
+    "expected_review_items": []
+  },
+  {
+    "id": "accepted-reassignment",
+    "transcript": "Maya: I'll send the budget Friday.\nLeo: I'll take that one.\nMaya: Thanks, Leo.",
+    "expected_actions": [
+      {
+        "task": "Send the budget",
+        "owner": "Leo",
+        "deadline": "Friday",
+        "evidence": [
+          "I'll send the budget Friday.",
+          "I'll take that one.",
+          "Thanks, Leo."
+        ]
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "confirmed-and-unresolved",
+    "transcript": "Ava: I'll circulate the minutes.\nEli: Could we publish the recording too?\nAva: We still need a decision on whether it can be shared.",
+    "expected_actions": [
+      {
+        "task": "Circulate the minutes",
+        "owner": "Ava",
+        "deadline": null,
+        "evidence": [
+          "I'll circulate the minutes."
+        ]
+      },
+      {
+        "task": "Decide whether to publish the recording",
+        "owner": null,
+        "deadline": null,
+        "evidence": [
+          "Could we publish the recording too?",
+          "We still need a decision on whether it can be shared."
+        ]
+      }
+    ],
+    "expected_review_items": [
+      {
+        "passage": "Eli: Could we publish the recording too?\nAva: We still need a decision on whether it can be shared.",
+        "question": "Was publishing the recording approved?"
+      }
+    ]
+  }
+]
