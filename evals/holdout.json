@@ -1,0 +1,53 @@
+[
+  {
+    "id": "conditional-handoff",
+    "transcript": "Dev: I'll send the draft contract to Legal on Monday.\nSam: If the draft isn't ready, let's discuss our options at Monday's check-in.\nDev: It's ready. I'll send it on Monday.",
+    "expected_actions": [
+      {
+        "task": "Send the draft contract to Legal",
+        "owner": "Dev",
+        "deadline": "on Monday",
+        "evidence": [
+          "I'll send the draft contract to Legal on Monday.",
+          "It's ready. I'll send it on Monday."
+        ]
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "cancelled-and-replaced",
+    "transcript": "Jo: I'll book the large conference room for Friday.\nCam: We switched to a virtual meeting. Please cancel the room booking plan.\nJo: Agreed. I'll send the video link instead.",
+    "expected_actions": [
+      {
+        "task": "Send the video link",
+        "owner": "Jo",
+        "deadline": null,
+        "evidence": [
+          "Agreed. I'll send the video link instead."
+        ]
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "uncertain-recipient",
+    "transcript": "Kai: I'll send the results by noon tomorrow.\nRey: Should that go to the entire department or just our team?\nKai: I'm not sure yet.",
+    "expected_actions": [
+      {
+        "task": "Send the results",
+        "owner": "Kai",
+        "deadline": "by noon tomorrow",
+        "evidence": [
+          "I'll send the results by noon tomorrow."
+        ]
+      }
+    ],
+    "expected_review_items": [
+      {
+        "passage": "Rey: Should that go to the entire department or just our team?\nKai: I'm not sure yet.",
+        "question": "Who should receive the results?"
+      }
+    ]
+  }
+]
