@@ -7,8 +7,13 @@
 <header>Meeting Action Tracker</header>
 <main><section><h1>Meeting notes</h1><label>Sample meeting<select id="sample"></select></label>
 <label>Transcript<textarea id="notes" rows="10"></textarea></label>
+<details open><summary>Engineering Lab</summary>
+<label>Extractor<select id="model">
+<option value="">Sample mode · saved results</option>
+<option>gpt-4.1-mini</option><option>gpt-4.1</option>
+</select></label>
+<p><small>Choosing a model sends the transcript to OpenAI when you extract. API charges may apply.</small></p></details>
 <button id="extract">Extract action items</button>
-<p><small>Sample mode uses saved results for the meetings listed above.</small></p>
 <p id="feedback" role="status"></p></section>
 <section><div class="toolbar head"><h2>Action items</h2><button id="copy" disabled>Copy resolved list</button></div>
 <div id="questions"></div><div id="tasks"></div><p id="count" role="status">Extract a sample meeting to review its action items.</p>
@@ -73,6 +78,8 @@ const samples=JSON.parse(byId("samples").textContent);
 const notes=byId("notes"), picker=byId("sample"), tasks=byId("tasks"), copy=byId("copy");
 const names={"confirmed-and-unresolved":"Minutes and recording","completed-work":"Completed agreement","unresolved-proposal":"Meeting duration"};
 let active=null;
+const model=byId("model");
+model.onchange=syncReview;
 for(const sample of samples) picker.add(new Option(names[sample.id],sample.id));
 picker.add(new Option("Custom notes", "custom"));
 let customNotes="";
@@ -80,16 +87,16 @@ function syncReview(){
  const sample=samples.find(s=>s.transcript.trim()===notes.value.trim());
  picker.value=sample?.id??"custom";
  if(!sample) customNotes=notes.value;
- const current=active!==null && active===sample;
+ const current=active && active.transcript===notes.value.trim() && active.model===model.value;
  tasks.hidden=!current;
  byId("questions").hidden=!current;
- byId("feedback").textContent=sample?"":"Custom notes are kept in this tab. Extraction currently supports the three sample meetings.";
+ byId("feedback").textContent=sample||model.value?"":"Select a model in Engineering Lab to extract custom notes.";
  if(current){
   updateCount();
  }else{
   copy.disabled=true;
   byId("manual").hidden=true;
-  byId("count").textContent=sample?"Extract this meeting to review its action items.":"Choose a sample meeting to try extraction.";
+  byId("count").textContent=sample||model.value?"Extract this meeting to review its action items.":"Choose a sample or select a model.";
  }
  return sample;
 }
@@ -163,21 +170,44 @@ function addTask(item){
  enter.onclick=()=>{if(!reason.value.trim())return;addComment(el(".comments"),reason.value);reason.value="";enter.disabled=true;reason.focus();};
  show();tasks.append(row);
 }
-byId("extract").onclick=()=>{
+byId("extract").onclick=async()=>{
  const sample=syncReview();
- if(!sample)return;
- if(active===sample){byId("feedback").textContent="This meeting is already open for review.";return;}
- if(active&&!confirm("Replace the current review with this sample?"))return;
- active=sample;discard(tasks);tasks.replaceChildren();byId("questions").replaceChildren();
- for(const q of sample.questions){
+ const transcript=notes.value.trim();
+ if(!transcript){byId("feedback").textContent="Enter meeting notes first.";return;}
+ if(!sample&&!model.value)return;
+ if(active&&!confirm("Replace the current review and its edits if extraction succeeds?"))return;
+ let result=sample;
+ if(model.value){
+  const controls=[notes,picker,model,byId("extract")];
+  controls.forEach(control=>control.disabled=true);
+  byId("feedback").textContent="Extracting with "+model.value+"…";
+  try{
+   const response=await fetch("/extract",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({transcript,model:model.value})
+   });
+   if(response.status===413)throw new Error("Shorten the transcript and retry.");
+   result=await response.json();
+   if(!response.ok)throw new Error(result.error);
+  }catch(error){
+   byId("feedback").textContent=error instanceof TypeError||error instanceof SyntaxError
+    ?"Open the tracker through the Python server and retry.":error.message;
+   return;
+  }finally{
+   controls.forEach(control=>control.disabled=false);
+  }
+ }
+ active={transcript,model:model.value};
+ discard(tasks);tasks.replaceChildren();byId("questions").replaceChildren();
+ for(const q of result.questions){
   const box=document.createElement("div");box.className="question";
   const heading=document.createElement("strong");heading.textContent="Review question";
   const question=document.createElement("p");question.textContent=q.question;
   const passage=document.createElement("blockquote");passage.textContent=q.passage;
   box.append(heading,question,passage);byId("questions").append(box);
  }
- sample.actions.forEach(item=>addTask({...item}));
- syncReview();byId("feedback").textContent="Reviewing "+names[sample.id]+".";
+ result.actions.forEach(item=>addTask({...item}));
+ syncReview();byId("feedback").textContent="Reviewing "+(model.value||names[sample.id])+".";
 };
 copy.onclick=async()=>{
  const list=Array.from(tasks.children).filter(row=>row.querySelector(".resolved").getAttribute("aria-pressed")==="true")
