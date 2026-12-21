@@ -63,6 +63,7 @@ The router selects the requested workflow. The orchestrator coordinates its step
 |---|---|---|
 | Single agent | One extractor reads the notes. | What quality and review effort can one call deliver? |
 | Sequential | One extractor proposes tasks. A reviewer reads the tasks and original notes. | Does review catch more errors than it introduces? |
+| Conditional review | Python checks ownership evidence and organizer requirements. A reviewer reads uncertain assignments in context. | How many unsupported assignments reach review, and how many reviewer calls do we save? |
 | Parallel | Two extractors independently read the notes. A reviewer reconciles both lists against the source. | Does independent extraction recover missed commitments at an acceptable cost? |
 
 ```mermaid
@@ -79,6 +80,20 @@ flowchart LR
 The live diagram shows the selected model, status, and elapsed time per role. If the reviewer times out, keep the extracted draft, label it **Review incomplete**, and allow a reviewer-only retry. Verify that the trace records the failure and retry and that the organizer receives one final list.
 
 Compare architectures with the same model and cases. Then hold prompts, cases, and architecture fixed while changing one role’s model. Record configuration, prompt version, elapsed time, token usage, and estimated cost per meeting. Use case-level quality and observed correction effort to interpret the results.
+
+### Routing checkpoint
+
+Calculate confidence independently for each matched task field: task description, owner, and deadline. Use the share of two independent extractor predictions that agree on the field value. Three independent extractors can also be compared within the three-agent limit. Match equivalent tasks before comparing fields, normalize equivalent dates and names, and count an explicit unknown value as a vote. A missing task or failed extraction requires review. An unresolved tie also requires human review.
+
+Prioritize precision when matching task descriptions. Compare normalized exact matching against embedding similarity using labeled pairs in `evals/task_pairs.json`. Check action, deliverable, and recipient before merging semantically similar tasks. Leave uncertain matches separate for human review. Measure precision, recall, false merges and missed matches before selecting a similarity threshold.
+
+The hybrid implementation uses OpenAI `text-embedding-3-small`, cosine similarity at or above 0.80, and a matching action signature (approved verb aliases with identical remaining words). Only unambiguous one-to-one candidates are merged. Semantic similarity is recorded separately from extractor agreement. Run `python evals/matching.py` for the seven labeled development pairs. Live results at both 0.75 and 0.80 were 3/3 true matches and 0/4 false matches, compared with 1/3 true matches and 0/4 false matches for exact matching. This is a small development sample; evaluate on new pairs before generalizing.
+
+Require human review of each field whenever evidence is insufficient or agreement is at or below 85%. Automatic acceptance requires sufficient evidence, agreement above 85%, and no mandatory human check. With two or three votes, 85% requires unanimity. Use agreement as the confidence score and evaluate the resulting decisions against labeled examples. Unanimous predictions can still be wrong. The exercise uses simulated votes.
+
+Run `python evals/routing.py` to compare rules on controlled predictions before connecting a reviewer. The same memo exchange appears with two proposed owners so the router must handle both missing and unsupported assignments. Treat the simple evidence rule as a hypothesis. Check for missed errors and unnecessary reviews.
+
+Later, compare the two independent extractors with an optional third agent for review. Only independent extractor votes count toward agreement. When a field requires human review, a reviewer may explain the disagreement and suggest a correction for organizer confirmation. An organizer requirement for human confirmation applies independently of the model outcome. Record field agreement, evidence and routing reasons in the trace. Compare actual reviewer calls, corrections, latency and cost against always reviewing the same meetings.
 
 ## Final deliverables
 
