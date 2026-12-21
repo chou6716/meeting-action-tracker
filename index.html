@@ -27,7 +27,7 @@ article details p{margin:8px 0}.required{color:#922b24;background:#fff2ec;paddin
 <label>Conditional reviewer<select id="reviewer">
 <option value="gpt-6.2-sol">GPT-6.2 Sol</option><option>gpt-4.1</option><option>gpt-4.1-mini</option>
 <option value="">Off (two extractors)</option></select></label>
-<small>Local duplicate checking flags pairs at 70% Jaccard similarity or higher.</small>
+<small>Local duplicate checking flags pairs at 80% Jaccard similarity or higher.</small>
 <label><input id="mandatory-review" type="checkbox" style="width:auto;display:inline"> Require human confirmation</label>
 <p><small>Sample mode uses saved results. Live extraction sends the transcript to OpenAI twice and requests embeddings only for tasks without a unique exact match. An enabled reviewer receives the notes and flagged tasks once if needed. API charges may apply.</small></p></details>
 <button id="extract">Extract action items</button>

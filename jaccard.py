@@ -5,7 +5,7 @@ import re
 from matching import task_key
 from reconciliation import combine, identity, sources
 
-THRESHOLD = 0.70
+THRESHOLD = 0.80
 
 
 def words(text):

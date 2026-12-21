@@ -14,10 +14,10 @@ class JaccardTests(unittest.TestCase):
         self.assertEqual(jaccard(set(), set()), 0)
 
     def test_inclusive_threshold(self):
-        a = card("Send the updated client report to Finance")
-        b = card(a["task"] + " for internal review", mandatory=True, needs_review=True)
+        a = card("Send the updated monthly client report to Finance")
+        b = card(a["task"] + " for review", mandatory=True, needs_review=True)
         merged, = run(a, b)["actions"]
-        self.assertEqual(merged["merge_score"], 0.70)
+        self.assertEqual(merged["merge_score"], 0.80)
         self.assertEqual(merged["merged_from"], [a, b])
         self.assertTrue(merged["mandatory"] and merged["needs_review"])
         c = card(b["task"] + " only")
