@@ -24,3 +24,29 @@ Open [the local app](http://127.0.0.1:56118/). Stop the server with Ctrl+C. The 
 Set `OPENAI_API_KEY` in the environment or create a local `.env` beside `app.py` with one line, `OPENAI_API_KEY=<your own key>`. Never commit credentials. Use a key with access to the selected models and embeddings. Choose both models and extract synthetic notes. A 503 indicates missing credentials. If validation fails, the request returns an error and the notes remain editable.
 
 Run `python evals/matching.py` to evaluate seven synthetic task pairs with a paid embedding request. It measures task matching only. See [the evaluation report](evals/RESULTS.md) for the separate meeting experiments.
+
+## Switch between Linux and Windows
+
+Keep a separate direct clone on each computer. The portfolio submodule pins a specific revision and is best for browsing a snapshot. Use the standalone tracker clone for day-to-day work.
+
+On Linux, install Git, Python 3 and Python venv support. For Ubuntu or Debian use `sudo apt install git python3 python3-venv`. Install the [Codex CLI](https://developers.openai.com/codex/cli/) and sign in when prompted. From a terminal in your development directory, run these commands once.
+
+```bash
+git clone https://github.com/chou6716/meeting-action-tracker.git
+cd meeting-action-tracker
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest -v test_extraction
+codex
+```
+
+On Windows, use a fresh clone in a new folder if your existing copy has no Git metadata. Keep your previous files until you have verified the new clone.
+
+### End a session
+
+Update PROGRESS.md with the last tested change and next step. Review `git status` and `git diff`, stage only intended files, check `git diff --cached`, commit and run `git push -u origin HEAD`. Authenticate to GitHub separately for pushes. Record the branch name with `git branch --show-current`.
+
+### Resume on the other computer
+
+Run `git status`. If the working tree is clean, run `git fetch origin`, switch to the same branch with `git switch BRANCH_NAME`, then run `git pull --ff-only`. Activate the virtual environment, refresh dependencies if needed and launch Codex inside the repository. Ask it to read PROGRESS.md and run the offline tests. Git transfers committed files. Chat history, browser edits, .env, virtual environments and raw runs stay local.
