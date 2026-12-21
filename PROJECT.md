@@ -1,6 +1,6 @@
 # Meeting Action Tracker
 
-**Approved project brief.** Build a web app that helps a meeting organizer turn notes into an action list they trust enough to share. Start with one screen and one extractor. Use the same product to learn evaluation, debugging, operation, and eventually multi-agent design.
+**Approved project brief.** Build a web app that helps a meeting organizer turn notes into an action list they trust enough to share. Use one screen and two parallel extractors for every live request. Use the same product to learn evaluation, debugging, operation, and eventually multi-agent design.
 
 ## The first user journey
 
@@ -38,46 +38,38 @@ Score the agent output before human edits. Check for missed or invented tasks, i
 
 In **Engineering Lab**, watch each node start, complete, or fail in real time. Select a completed node to inspect its output. Save events under `runs/<run-id>/trace.jsonl`. Each eval result identifies the case and run so you can move from a failed check to the step that introduced it. Use synthetic examples for shared GitHub reports.
 
-## System design
+## Current system design
+
+Saved samples are an offline preview. Live requests require both model selections. Both extractors may use the same model. The backend validates each result before comparison. If either extraction fails, the request fails. If embeddings fail, exact pairs stay matched and remaining tasks stay separate with a warning. A task with no counterpart is embedded and flagged for review without a similarity score.
 
 ```mermaid
-flowchart LR
-    UI["Browser: Meeting Tracker and Engineering Lab"] --> API[Python backend]
-    API --> O[Router and orchestrator]
-    E[Eval runner] -->|Saved meeting cases| O
-    O <-->|Model calls and responses| M[Model provider]
-    O --> V[Validate output]
-    V -->|Editable action items| UI
-    V -->|Predictions| E
-    E --> G[GitHub Actions summary]
-    O --> T[Trace recorder]
-    T -->|Live events| UI
-    T --> H[Run history]
+flowchart TD
+    UI[Meeting notes and two model selections] --> API[POST /extract]
+    API --> A[Extractor A and validation]
+    API --> B[Extractor B and validation]
+    A --> X[Match unique normalized tasks]
+    B --> X
+    X -->|Unique exact pairs| F[Calculate field agreement]
+    X -->|Remaining tasks| E[Embed remaining tasks and compare across extractors]
+    E -->|Unique pair scoring at least 0.80| F
+    E -->|Unmatched or unavailable| U[Keep separate for review]
+    U --> F
+    F --> R[Apply review policy using agreement and mandatory review]
+    A --> Q[Combine review questions]
+    B --> Q
+    Q --> D[Draft in browser]
+    R --> D
+    D --> H[Organizer edits and marks tasks Pending or Resolved]
+    H --> L[Copy resolved tasks only]
 ```
 
-## Orchestration experiment
+The backend verifies quotation presence and displays quotes for inspection. No field-level support check runs. Field flags are advisory. Resolution remains a manual task-level decision. Run `python -m unittest -v test_extraction` to exercise the application with offline provider responses.
 
-The router selects the requested workflow. The orchestrator coordinates its steps and handles failures. Both are application code. The three-agent cap applies to the active model roles.
+## Planned orchestration experiment
 
-| Design | Flow | Question |
-|---|---|---|
-| Single agent | One extractor reads the notes. | What quality and review effort can one call deliver? |
-| Sequential | One extractor proposes tasks. A reviewer reads the tasks and original notes. | Does review catch more errors than it introduces? |
-| Conditional review | Python checks ownership evidence and organizer requirements. A reviewer reads uncertain assignments in context. | How many unsupported assignments reach review, and how many reviewer calls do we save? |
-| Parallel | Two extractors independently read the notes. A reviewer reconciles both lists against the source. | Does independent extraction recover missed commitments at an acceptable cost? |
+Compare the current pair of extractors with an optional third reviewer. Test both conditional and always-on review. The three-agent cap applies to active model roles.
 
-```mermaid
-flowchart LR
-    N[Original notes] --> A[Extractor A]
-    N --> B[Extractor B]
-    N --> R[Reviewer]
-    A -->|Candidate tasks| R
-    B -->|Candidate tasks| R
-    R --> V[Validate result]
-    V --> U[Organizer review]
-```
-
-The live diagram shows the selected model, status, and elapsed time per role. If the reviewer times out, keep the extracted draft, label it **Review incomplete**, and allow a reviewer-only retry. Verify that the trace records the failure and retry and that the organizer receives one final list.
+The planned live diagram will show the selected model, status, and elapsed time per role. If the reviewer times out, keep the extracted draft, label it **Review incomplete**, and allow a reviewer-only retry. Verify that the trace records the failure and retry and that the organizer receives one final list.
 
 Compare architectures with the same model and cases. Then hold prompts, cases, and architecture fixed while changing one role’s model. Record configuration, prompt version, elapsed time, token usage, and estimated cost per meeting. Use case-level quality and observed correction effort to interpret the results.
 
@@ -85,13 +77,13 @@ Compare architectures with the same model and cases. Then hold prompts, cases, a
 
 Calculate confidence independently for each matched task field: task description, owner, and deadline. Use the share of two independent extractor predictions that agree on the field value. Three independent extractors can also be compared within the three-agent limit. Match equivalent tasks before comparing fields, normalize equivalent dates and names, and count an explicit unknown value as a vote. A missing task or failed extraction requires review. An unresolved tie also requires human review.
 
-Prioritize precision when matching task descriptions. Compare normalized exact matching against embedding similarity using labeled pairs in `evals/task_pairs.json`. Check action, deliverable, and recipient before merging semantically similar tasks. Leave uncertain matches separate for human review. Measure precision, recall, false merges and missed matches before selecting a similarity threshold.
+Prioritize precision when matching task descriptions. Compare normalized exact matching against embedding similarity using labeled pairs in `evals/task_pairs.json`. Inspect false merges for differences in action, deliverable, or recipient during evaluation. Leave uncertain matches separate for human review. Measure precision, recall, false merges and missed matches before selecting a similarity threshold.
 
-The hybrid implementation uses OpenAI `text-embedding-3-small`, cosine similarity at or above 0.80, and a matching action signature (approved verb aliases with identical remaining words). Only unambiguous one-to-one candidates are merged. Semantic similarity is recorded separately from extractor agreement. Run `python evals/matching.py` for the seven labeled development pairs. Live results at both 0.75 and 0.80 were 3/3 true matches and 0/4 false matches, compared with 1/3 true matches and 0/4 false matches for exact matching. This is a small development sample; evaluate on new pairs before generalizing.
+Reserve unique normalized exact pairs first. Send those pairs directly to field agreement. Embed and compare the remaining tasks using OpenAI `text-embedding-3-small`. Among these remaining tasks, only unique one-to-one candidates with cosine similarity >= 0.80 merge. The task field receives 100% agreement for a semantic match, regardless of its similarity score. Owner and deadline votes are compared separately. Run `python evals/matching.py` for the seven development pairs. The current rule found 3 true matches and 1 false match (final versus draft budget), giving 75% precision and 100% recall on this small sample.
 
-Require human review of each field whenever evidence is insufficient or agreement is at or below 85%. Automatic acceptance requires sufficient evidence, agreement above 85%, and no mandatory human check. With two or three votes, 85% requires unanimity. Use agreement as the confidence score and evaluate the resulting decisions against labeled examples. Unanimous predictions can still be wrong. The exercise uses simulated votes.
+Flag a field when agreement is at or below 85% or mandatory review is enabled. Two unknown votes count as agreement and leave the field blank. Unanimous errors can pass. Unmatched tasks are flagged.
 
-Run `python evals/routing.py` to compare rules on controlled predictions before connecting a reviewer. The same memo exchange appears with two proposed owners so the router must handle both missing and unsupported assignments. Treat the simple evidence rule as a hypothesis. Check for missed errors and unnecessary reviews.
+Run `python evals/routing.py` to check agreement and mandatory review.
 
 Later, compare the two independent extractors with an optional third agent for review. Only independent extractor votes count toward agreement. When a field requires human review, a reviewer may explain the disagreement and suggest a correction for organizer confirmation. An organizer requirement for human confirmation applies independently of the model outcome. Record field agreement, evidence and routing reasons in the trace. Compare actual reviewer calls, corrections, latency and cost against always reviewing the same meetings.
 

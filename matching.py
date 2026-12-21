@@ -1,4 +1,4 @@
-"""Precision-first task matching using one batched embedding request."""
+"""Match normalized text first, then score remaining pairs with embeddings."""
 
 from math import isfinite, sqrt
 
@@ -6,16 +6,10 @@ import requests
 
 EMBEDDING_MODEL = "text-embedding-3-small"
 SIMILARITY_THRESHOLD = 0.80
-ACTION_ALIASES = {"email": "send", "revise": "update"}
 
 
 def task_key(text):
     return " ".join(text.casefold().split()).rstrip(".")
-
-
-def task_signature(text):
-    verb, _, remainder = task_key(text).partition(" ")
-    return ACTION_ALIASES.get(verb, verb), remainder
 
 
 def cosine_similarity(first, second):
@@ -42,20 +36,15 @@ def embed_tasks(texts, key):
     return {text: row["embedding"] for text, row in zip(texts, rows)}
 
 
-def can_match(first, second, similarity):
-    if task_key(first) == task_key(second):
-        return True
-    return (similarity >= SIMILARITY_THRESHOLD
-            and task_signature(first) == task_signature(second))
+def can_match(similarity):
+    return similarity >= SIMILARITY_THRESHOLD
 
 
 def semantic_candidates(first, second, key):
-    """Return scores for conservative, non-exact candidate pairs."""
-    candidates = [(a, b) for a in first for b in second
-                  if task_key(a) != task_key(b) and task_signature(a) == task_signature(b)]
-    if not candidates:
+    """Embed every distinct task, among the remaining predictions."""
+    texts = list(dict.fromkeys(first + second))
+    if not texts:
         return {}
-    needed = list(dict.fromkeys(text for pair in candidates for text in pair))
-    vectors = embed_tasks(needed, key)
-    return {(a, b): score for a, b in candidates
-            if can_match(a, b, score := cosine_similarity(vectors[a], vectors[b]))}
+    vectors = embed_tasks(texts, key)
+    return {(a, b): score for a in first for b in second
+            if can_match(score := cosine_similarity(vectors[a], vectors[b]))}

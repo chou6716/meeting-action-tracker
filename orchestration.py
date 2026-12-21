@@ -2,7 +2,6 @@
 
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-import re
 import requests
 
 from evals.routing import field_agreement, requires_human_review
@@ -18,52 +17,36 @@ def normalize(value, field):
     return normalized
 
 
-def evidence_supports(action, field, transcript):
-    value = getattr(action, field)
-    if value is None:
-        return False
-    if field == "task":
-        return any(normalize(value, field) in normalize(quote, field)
-                   for quote in action.evidence)
-    if field == "deadline":
-        return any(re.search(r"(?<!\w)" + re.escape(normalize(value, field)) + r"(?!\w)",
-                             quote.casefold()) for quote in action.evidence)
-    # A speaker's name alone is insufficient. Recognize a narrow explicit
-    # first-person commitment to the same task, and defer other phrasing.
-    task = normalize(action.task, "task")
-    for line in transcript.splitlines():
-        speaker, separator, speech = line.partition(":")
-        if not separator or normalize(speaker, "owner") != normalize(value, "owner"):
-            continue
-        statement = normalize(speech.replace("’", "'"), "task")
-        if statement in ("i'll " + task, "i will " + task):
-            if any(normalize(quote.replace("’", "'"), "task") in statement
-                   for quote in action.evidence):
-                return True
-    return False
+def match_exact(first, second):
+    counts = [Counter(normalize(action.task, "task") for action in actions)
+              for actions in (first, second)]
+    remaining = list(second)
+    exact_pairs = []
+    unmatched = []
+    for action in first:
+        task_key = normalize(action.task, "task")
+        match = next((item for item in remaining
+                      if normalize(item.task, "task") == task_key), None)
+        if counts[0][task_key] == counts[1][task_key] == 1 and match is not None:
+            remaining.remove(match)
+            exact_pairs.append((action, match))
+        else:
+            unmatched.append(action)
+    return exact_pairs, unmatched, remaining
 
 
 def compare_reviews(reviews, transcript, mandatory=False, key=None):
     first, second = (review.actions for review in reviews)
-    counts = [Counter(normalize(action.task, "task") for action in actions)
-              for actions in (first, second)]
-    remaining = list(second)
-    groups = []
-    unmatched = []
-    for action in first:
-        key = normalize(action.task, "task")
-        match = next((item for item in remaining
-                      if normalize(item.task, "task") == key), None)
-        if counts[0][key] == counts[1][key] == 1 and match is not None:
-            remaining.remove(match)
-            groups.append(((action, match), {"method": "exact", "similarity": None}))
-        else:
-            unmatched.append(action)
+    exact_pairs, unmatched, remaining = match_exact(first, second)
 
+    fields = ("task", "owner", "deadline")
+    groups = [(pair, {"method": "exact", "similarity": None}) for pair in exact_pairs]
     warning = None
     candidates = {}
-    if key and unmatched and remaining:
+    if unmatched or remaining:
         try:
+            if not key:
+                raise ValueError("Embedding credential unavailable")
             candidates = semantic_candidates(
                 [action.task for action in unmatched], [action.task for action in remaining], key
             )
@@ -88,7 +71,7 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None):
         draft = group[0].model_dump()
         draft["match"] = match_info
         draft["agreement"] = {}
-        for field in ("task", "owner", "deadline"):
+        for field in fields:
             values = [getattr(item, field) for item in group]
             if len(group) == 2:
                 _, confidence = field_agreement([normalize(value, field) for value in values])
@@ -96,18 +79,15 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None):
                     confidence = 1.0
             else:
                 confidence = 0.5
-            enough = len(group) == 2 and all(evidence_supports(item, field, transcript)
-                                             for item in group)
-            review = requires_human_review(enough, confidence, mandatory=mandatory)
+            review = requires_human_review(confidence, mandatory=mandatory)
             draft["agreement"][field] = {
                 "confidence": confidence,
-                "sufficient_evidence": enough,
                 "needs_review": review,
                 "votes": values,
                 "reason": "Unmatched task" if len(group) == 1 else
                           "Mandatory human confirmation" if mandatory else
                           "Extractors disagree" if confidence < 1 else
-                          "Evidence requires confirmation" if not enough else "Agreed with evidence",
+                          "Both extractors returned unknown" if values[0] is None else "Extractors agree",
             }
             if field != "task" and confidence < 1:
                 draft[field] = None

@@ -20,16 +20,16 @@ def main():
     pairs = json.loads((ROOT / "evals/task_pairs.json").read_text(encoding="utf-8"))
     texts = list(dict.fromkeys(pair[field] for pair in pairs for field in ("a", "b")))
     vectors = embed_tasks(texts, key)
-    exact, hybrid, expected = [], [], []
+    exact, embedding, expected = [], [], []
     for pair in pairs:
         a, b = pair["a"], pair["b"]
         score = cosine_similarity(vectors[a], vectors[b])
-        match = can_match(a, b, score)
+        match = can_match(score)
         exact.append(task_key(a) == task_key(b))
-        hybrid.append(match)
+        embedding.append(match)
         expected.append(pair["match"])
         print(f"{score:.3f} | {match!s:5} | {pair['match']!s:5} | {a} / {b}")
-    for name, predictions in (("Exact", exact), ("Hybrid", hybrid)):
+    for name, predictions in (("Exact", exact), ("Embedding", embedding)):
         tp = sum(a and b for a, b in zip(predictions, expected))
         fp = sum(a and not b for a, b in zip(predictions, expected))
         fn = sum(not a and b for a, b in zip(predictions, expected))

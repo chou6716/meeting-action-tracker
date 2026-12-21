@@ -8,16 +8,15 @@
 <main><section><h1>Meeting notes</h1><label>Sample meeting<select id="sample"></select></label>
 <label>Transcript<textarea id="notes" rows="10"></textarea></label>
 <details open><summary>Engineering Lab</summary>
-<label>Extractor<select id="model">
+<label>Extractor A<select id="model">
 <option value="">Sample mode · saved results</option>
 <option>gpt-4.1-mini</option><option>gpt-4.1</option>
 </select></label>
-<label>Second extractor<select id="second-model">
-<option value="">Off · single extractor</option>
+<label>Extractor B<select id="second-model">
 <option>gpt-4.1-mini</option><option>gpt-4.1</option>
 </select></label>
 <label><input id="mandatory-review" type="checkbox" style="width:auto;display:inline"> Require human confirmation</label>
-<p><small>Choosing a model sends the transcript to OpenAI when you extract. API charges may apply.</small></p></details>
+<p><small>Sample mode uses saved results. Live extraction sends the transcript to OpenAI twice and requests embeddings only for tasks without a unique exact match. API charges may apply.</small></p></details>
 <button id="extract">Extract action items</button>
 <p id="feedback" role="status"></p></section>
 <section><div class="toolbar head"><h2>Action items</h2><button id="copy" disabled>Copy resolved list</button></div>
@@ -96,14 +95,9 @@ function syncReview(){
  const sample=samples.find(s=>s.transcript.trim()===notes.value.trim());
  picker.value=sample?.id??"custom";
  if(!sample) customNotes=notes.value;
- if(!model.value){
-  secondModel.value="";
-  mandatoryReview.checked=false;
- }else if(!secondModel.value){
-  mandatoryReview.checked=false;
- }
+ if(!model.value) mandatoryReview.checked=false;
  secondModel.disabled=!model.value;
- mandatoryReview.disabled=!model.value||!secondModel.value;
+ mandatoryReview.disabled=!model.value;
  const current=active && active.transcript===notes.value.trim() && active.model===model.value
   && active.secondModel===secondModel.value && active.mandatoryReview===mandatoryReview.checked;
  tasks.hidden=!current;
@@ -172,9 +166,9 @@ function addTask(item){
  el("blockquote").textContent=item.evidence.join("\n");
  if(item.agreement){
   const panel=document.createElement("div");
-  if(item.match?.method==="semantic"){
+  if(typeof item.match?.similarity==="number"){
    const match=document.createElement("p");
-   match.textContent="Semantic task match · cosine similarity "+item.match.similarity.toFixed(3);
+   match.textContent=(item.match.method==="exact"?"Exact":"Semantic")+" task match · cosine similarity "+item.match.similarity.toFixed(3);
    panel.append(match);
   }
   const fieldNames={task:"Task",owner:"Owner",deadline:"Deadline"};
@@ -186,7 +180,7 @@ function addTask(item){
    const votes=assessment.votes.map((vote,index)=>"Extractor "+(index+1)+": "+(vote??"Unspecified"));
    if(votes.length===1) votes.push("Other extractor: no matched task");
    line.append(document.createTextNode(votes.join(" | ")),document.createElement("br"));
-   line.append(document.createTextNode(assessment.needs_review?"Needs human review — "+assessment.reason:"Agreed with supporting evidence"));
+   line.append(document.createTextNode(assessment.needs_review?"Needs human review — "+assessment.reason:assessment.reason));
    panel.append(line);
   }
   el("blockquote").after(panel);
@@ -219,11 +213,11 @@ byId("extract").onclick=async()=>{
  if(model.value){
   const controls=[notes,picker,model,secondModel,mandatoryReview,byId("extract")];
   controls.forEach(control=>control.disabled=true);
-  byId("feedback").textContent=secondModel.value?"Running two independent extractors…":"Extracting with "+model.value+"…";
+  byId("feedback").textContent="Running two independent extractors…";
   try{
    const response=await fetch("/extract",{
     method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({transcript,model:model.value,second_model:secondModel.value||null,mandatory_review:mandatoryReview.checked})
+    body:JSON.stringify({transcript,model:model.value,second_model:secondModel.value,mandatory_review:mandatoryReview.checked})
    });
    if(response.status===413)throw new Error("Shorten the transcript and retry.");
    result=await response.json();
@@ -235,7 +229,7 @@ byId("extract").onclick=async()=>{
   }finally{
    controls.forEach(control=>control.disabled=false);
    secondModel.disabled=!model.value;
-   mandatoryReview.disabled=!secondModel.value;
+   mandatoryReview.disabled=!model.value;
   }
  }
  active={transcript,model:model.value,secondModel:secondModel.value,mandatoryReview:mandatoryReview.checked};
@@ -248,7 +242,7 @@ byId("extract").onclick=async()=>{
   box.append(heading,question,passage);byId("questions").append(box);
  }
  result.actions.forEach(item=>addTask({...item}));
- syncReview();byId("feedback").textContent=secondModel.value&&model.value?"Reviewing two independent extractions.": "Reviewing "+(model.value||names[sample.id])+".";
+ syncReview();byId("feedback").textContent=model.value?"Reviewing two independent extractions.":"Reviewing "+names[sample.id]+".";
  if(result.matching_warning) byId("feedback").textContent+=" "+result.matching_warning;
 };
 copy.onclick=async()=>{

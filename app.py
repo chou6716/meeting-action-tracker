@@ -103,7 +103,7 @@ def review_notes():
         return jsonify(error="Choose an available model."), 400
     transcript = data.get("transcript")
     second_model = data.get("second_model")
-    if second_model is not None and second_model not in MODELS:
+    if second_model not in MODELS:
         return jsonify(error="Choose an available second extractor."), 400
     if not isinstance(data.get("mandatory_review", False), bool):
         return jsonify(error="Invalid review requirement."), 400
@@ -113,19 +113,16 @@ def review_notes():
     if not key:
         return jsonify(error="Add OPENAI_API_KEY to the local .env file, then retry."), 503
     try:
-        if second_model:
-            return jsonify(extract_pair(
-                extract, transcript, (data["model"], second_model), key,
-                mandatory=data.get("mandatory_review", False),
-            ))
-        review = extract(transcript, data["model"], key)
+        return jsonify(extract_pair(
+            extract, transcript, (data["model"], second_model), key,
+            mandatory=data.get("mandatory_review", False),
+        ))
     except requests.HTTPError as error:
         return jsonify(error=f"OpenAI returned HTTP {error.response.status_code}. Check model access, API key and quota."), 502
     except (ValueError, KeyError, TypeError, AttributeError):
         return jsonify(error="The response failed validation. Check the notes and retry."), 502
     except requests.RequestException:
         return jsonify(error="Could not reach OpenAI. Retry the request."), 502
-    return jsonify(review.model_dump())
 
 
 if __name__ == "__main__":
