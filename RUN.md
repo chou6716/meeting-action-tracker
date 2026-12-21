@@ -50,3 +50,9 @@ Update PROGRESS.md with the last tested change and next step. Review `git status
 ### Resume on the other computer
 
 Run `git status`. If the working tree is clean, run `git fetch origin`, switch to the same branch with `git switch BRANCH_NAME`, then run `git pull --ff-only`. Activate the virtual environment, refresh dependencies if needed and launch Codex inside the repository. Ask it to read PROGRESS.md and run the offline tests. Git transfers committed files. Chat history, browser edits, .env, virtual environments and raw runs stay local.
+
+## Repeated development evaluation
+
+Run `python -m unittest -v test_extraction test_repeat` and `python evals/routing.py` offline. With a local API key configured, `python evals/repeat.py --live` makes 60 paid extraction calls plus embeddings. Use `--repeats 1` for a single round. The runner writes a configuration snapshot and one JSON line per meeting under the printed runs folder.
+
+Run `python evals/summarize.py runs/repeat-EXAMPLE` with the actual folder name to create summary.json without API calls. Check completed against planned requests and unpriced calls. Compare each output with the saved reference actions and questions manually for precision, recall and duplicate topics. Keep raw logs local.

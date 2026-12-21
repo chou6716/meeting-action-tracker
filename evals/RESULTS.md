@@ -32,3 +32,22 @@ The fresh run proposed completed work and missed the recording decision. Differe
 ## Matching benchmark
 
 The separate [seven-pair test](task_pairs.json) at 0.80 produced three true matches, one false merge and zero misses. The draft and final budget tasks scored 0.843. Run `python evals/matching.py` to repeat this component test. Live scores can vary.
+
+## Five repetitions per meeting
+
+The unchanged agreement-only app ran 30 live requests through Flask using GPT-4.1-mini and GPT-4.1. The six synthetic development meetings ran in the same order for five rounds. No retries or holdout cases. Manual scoring accepted equivalent task wording and counted a failed request as delivering zero tasks. Owner and deadline accuracy were outside this task-level score.
+
+| Meeting | Valid drafts | Expected tasks across attempts | Correct returned | Extra returned |
+|---|---:|---:|---:|---:|
+| Agenda handoff | 2/5 | 15 | 6 | 0 |
+| Unresolved proposal | 5/5 | 0 | 0 | 1 |
+| Completed work | 5/5 | 0 | 0 | 2 |
+| Declined suggestion | 5/5 | 0 | 0 | 0 |
+| Accepted reassignment | 5/5 | 5 | 5 | 0 |
+| Minutes and recording | 4/5 | 10 | 8 | 0 |
+
+Task precision was 19/22 (86.4%). Recall among valid drafts was 19/19. Across all attempts the user received 19/30 expected tasks (63.3%). Four validation failures accounted for 11 missing tasks. Both provider requests returned HTTP 200 on each failed meeting. Per-model validation diagnostics were added afterward, so the specific failed rules remain unknown.
+
+The app flagged 27/66 fields. All three extra tasks were flagged. A reviewer would need to remove three tasks and recover four failed meetings. Actual edits and time were not measured. Of 22 questions, nine covered expected topics, nine repeated those topics within a draft and four were additional agenda questions.
+
+Median request time was 1.54 seconds. The 60 extraction and nine embedding calls reported 26,195 tokens. Estimated standard usage cost was $0.0492, excluding discounts or fees. Rates in repeat.py come from the model pages for [GPT-4.1](https://developers.openai.com/api/docs/models/gpt-4.1), [GPT-4.1-mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini) and [embeddings](https://developers.openai.com/api/docs/models/text-embedding-3-small). These are repeated observations of six cases, not 30 different meetings.

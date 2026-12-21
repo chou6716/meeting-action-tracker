@@ -8,10 +8,10 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 - The app verifies that quoted text exists in the transcript. It no longer checks whether that text supports each field. Agreement above 85% passes unless mandatory review is enabled. Two unknown votes count as agreement. The threshold discussion is deferred.
 - A semantic match counts as full task agreement. This assumption and unanimous ownership errors remain open risks. Review flags are advisory. The organizer resolves tasks individually.
 
-## Proposed next experiment
+## Repeated development evaluation
 
-Build a repeatable runner for the six development meetings. Compare five repetitions per case, recording model choices, prompt version, errors, latency, tokens, cost and corrections. Report variation and duplicate questions. Keep the three holdout cases for release evaluation. Live traces, persistent run history, a third reviewer and deployment remain planned.
+Five repetitions of six meetings are complete. Read [the repeated evaluation](evals/RESULTS.md#five-repetitions-per-meeting). All four validation failures had successful provider HTTP responses. The runner now records the model and safe validation reason on future runs. Exact causes for the original failures remain unknown.
 
 ## Resume in a new Codex chat
 
-> Read AGENTS.md, PROGRESS.md and evals/RESULTS.md. Run the offline tests and walk me through the next evaluation experiment step by step. Keep the current routing policy fixed.
+> Read AGENTS.md, PROGRESS.md and evals/RESULTS.md. Run the offline tests. Walk me through the validation failures and how to reproduce them with the new diagnostics before changing any rules. Keep the holdout reserved.
