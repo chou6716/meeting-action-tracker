@@ -1,0 +1,50 @@
+"""Match normalized text first, then score remaining pairs with embeddings."""
+
+from math import isfinite, sqrt
+
+import requests
+
+EMBEDDING_MODEL = "text-embedding-3-small"
+SIMILARITY_THRESHOLD = 0.80
+
+
+def task_key(text):
+    return " ".join(text.casefold().split()).rstrip(".")
+
+
+def cosine_similarity(first, second):
+    if not first or len(first) != len(second):
+        raise ValueError("Invalid embedding dimensions")
+    denominator = sqrt(sum(x*x for x in first) * sum(y*y for y in second))
+    score = sum(x*y for x, y in zip(first, second)) / denominator if denominator else 0
+    if not isfinite(score):
+        raise ValueError("Invalid embedding score")
+    return max(-1.0, min(1.0, score))
+
+
+def embed_tasks(texts, key):
+    response = requests.post(
+        "https://api.openai.com/v1/embeddings",
+        headers={"Authorization": f"Bearer {key}"},
+        json={"model": EMBEDDING_MODEL, "input": texts, "encoding_format": "float"},
+        timeout=(5, 30),
+    )
+    response.raise_for_status()
+    rows = sorted(response.json()["data"], key=lambda row: row["index"])
+    if [row["index"] for row in rows] != list(range(len(texts))):
+        raise ValueError("Missing embeddings")
+    return {text: row["embedding"] for text, row in zip(texts, rows)}
+
+
+def can_match(similarity):
+    return similarity >= SIMILARITY_THRESHOLD
+
+
+def semantic_candidates(first, second, key):
+    """Embed every distinct task, among the remaining predictions."""
+    texts = list(dict.fromkeys(first + second))
+    if not texts:
+        return {}
+    vectors = embed_tasks(texts, key)
+    return {(a, b): score for a in first for b in second
+            if can_match(score := cosine_similarity(vectors[a], vectors[b]))}

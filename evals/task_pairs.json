@@ -1,0 +1,9 @@
+[
+  {"a": "Send the memo to the client", "b": "Email the memo to the client", "match": true},
+  {"a": "Send the memo", "b": "Draft the memo", "match": false},
+  {"a": "Send the memo to the client", "b": "Send the memo to Legal", "match": false},
+  {"a": "Update the budget", "b": "Revise the budget", "match": true},
+  {"a": "Submit the final budget", "b": "Submit the draft budget", "match": false},
+  {"a": "Send the memo", "b": "Send the memo.", "match": true},
+  {"a": "Send the memo", "b": "Update the budget", "match": false}
+]

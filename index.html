@@ -7,8 +7,17 @@
 <header>Meeting Action Tracker</header>
 <main><section><h1>Meeting notes</h1><label>Sample meeting<select id="sample"></select></label>
 <label>Transcript<textarea id="notes" rows="10"></textarea></label>
+<details open><summary>Engineering Lab</summary>
+<label>Extractor A<select id="model">
+<option value="">Sample mode · saved results</option>
+<option>gpt-4.1-mini</option><option>gpt-4.1</option>
+</select></label>
+<label>Extractor B<select id="second-model">
+<option>gpt-4.1-mini</option><option>gpt-4.1</option>
+</select></label>
+<label><input id="mandatory-review" type="checkbox" style="width:auto;display:inline"> Require human confirmation</label>
+<p><small>Sample mode uses saved results. Live extraction sends the transcript to OpenAI twice and requests embeddings only for tasks without a unique exact match. API charges may apply.</small></p></details>
 <button id="extract">Extract action items</button>
-<p><small>Sample mode uses saved results for the meetings listed above.</small></p>
 <p id="feedback" role="status"></p></section>
 <section><div class="toolbar head"><h2>Action items</h2><button id="copy" disabled>Copy resolved list</button></div>
 <div id="questions"></div><div id="tasks"></div><p id="count" role="status">Extract a sample meeting to review its action items.</p>
@@ -73,8 +82,41 @@ const samples=JSON.parse(byId("samples").textContent);
 const notes=byId("notes"), picker=byId("sample"), tasks=byId("tasks"), copy=byId("copy");
 const names={"confirmed-and-unresolved":"Minutes and recording","completed-work":"Completed agreement","unresolved-proposal":"Meeting duration"};
 let active=null;
+const model=byId("model");
+const secondModel=byId("second-model");
+const mandatoryReview=byId("mandatory-review");
+model.onchange=syncReview;
+secondModel.onchange=syncReview;
+mandatoryReview.onchange=syncReview;
 for(const sample of samples) picker.add(new Option(names[sample.id],sample.id));
-function selectSample(){notes.value=samples.find(s=>s.id===picker.value).transcript; byId("feedback").textContent="";}
+picker.add(new Option("Custom notes", "custom"));
+let customNotes="";
+function syncReview(){
+ const sample=samples.find(s=>s.transcript.trim()===notes.value.trim());
+ picker.value=sample?.id??"custom";
+ if(!sample) customNotes=notes.value;
+ if(!model.value) mandatoryReview.checked=false;
+ secondModel.disabled=!model.value;
+ mandatoryReview.disabled=!model.value;
+ const current=active && active.transcript===notes.value.trim() && active.model===model.value
+  && active.secondModel===secondModel.value && active.mandatoryReview===mandatoryReview.checked;
+ tasks.hidden=!current;
+ byId("questions").hidden=!current;
+ byId("feedback").textContent=sample||model.value?"":"Select a model in Engineering Lab to extract custom notes.";
+ if(current){
+  updateCount();
+ }else{
+  copy.disabled=true;
+  byId("manual").hidden=true;
+  byId("count").textContent=sample||model.value?"Extract this meeting to review its action items.":"Choose a sample or select a model.";
+ }
+ return sample;
+}
+function selectSample(){
+ notes.value=samples.find(s=>s.id===picker.value)?.transcript??customNotes;
+ syncReview();
+}
+notes.oninput=syncReview;
 picker.onchange=selectSample;
 selectSample();
 function updateCount(){
@@ -122,6 +164,27 @@ function addTask(item){
   updateCount();
  }
  el("blockquote").textContent=item.evidence.join("\n");
+ if(item.agreement){
+  const panel=document.createElement("div");
+  if(typeof item.match?.similarity==="number"){
+   const match=document.createElement("p");
+   match.textContent=(item.match.method==="exact"?"Exact":"Semantic")+" task match · cosine similarity "+item.match.similarity.toFixed(3);
+   panel.append(match);
+  }
+  const fieldNames={task:"Task",owner:"Owner",deadline:"Deadline"};
+  for(const [field,assessment] of Object.entries(item.agreement)){
+   const line=document.createElement("p");
+   const label=document.createElement("strong");
+   label.textContent=fieldNames[field]+" · "+Math.round(assessment.confidence*100)+"% agreement";
+   line.append(label,document.createElement("br"));
+   const votes=assessment.votes.map((vote,index)=>"Extractor "+(index+1)+": "+(vote??"Unspecified"));
+   if(votes.length===1) votes.push("Other extractor: no matched task");
+   line.append(document.createTextNode(votes.join(" | ")),document.createElement("br"));
+   line.append(document.createTextNode(assessment.needs_review?"Needs human review — "+assessment.reason:assessment.reason));
+   panel.append(line);
+  }
+  el("blockquote").after(panel);
+ }
  el(".edit").onclick=()=>{
   if(fields.hidden){
    [item.task,item.owner,item.deadline].forEach((v,i)=>inputs[i].value=v||"");
@@ -140,26 +203,60 @@ function addTask(item){
  enter.onclick=()=>{if(!reason.value.trim())return;addComment(el(".comments"),reason.value);reason.value="";enter.disabled=true;reason.focus();};
  show();tasks.append(row);
 }
-byId("extract").onclick=()=>{
- const sample=samples.find(s=>s.transcript.trim()===notes.value.trim());
- if(!sample){byId("feedback").textContent="Choose a sample meeting to extract. Your current review is still available.";return;}
- if(active===sample){byId("feedback").textContent="This meeting is already open for review.";return;}
- if(active&&!confirm("Replace the current review with this sample?"))return;
- active=sample;discard(tasks);tasks.replaceChildren();byId("questions").replaceChildren();
- for(const q of sample.questions){
+byId("extract").onclick=async()=>{
+ const sample=syncReview();
+ const transcript=notes.value.trim();
+ if(!transcript){byId("feedback").textContent="Enter meeting notes first.";return;}
+ if(!sample&&!model.value)return;
+ if(active&&!confirm("Replace the current review and its edits if extraction succeeds?"))return;
+ let result=sample;
+ if(model.value){
+  const controls=[notes,picker,model,secondModel,mandatoryReview,byId("extract")];
+  controls.forEach(control=>control.disabled=true);
+  byId("feedback").textContent="Running two independent extractors…";
+  try{
+   const response=await fetch("/extract",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({transcript,model:model.value,second_model:secondModel.value,mandatory_review:mandatoryReview.checked})
+   });
+   if(response.status===413)throw new Error("Shorten the transcript and retry.");
+   result=await response.json();
+   if(!response.ok)throw new Error(result.error);
+  }catch(error){
+   byId("feedback").textContent=error instanceof TypeError||error instanceof SyntaxError
+    ?"Open the tracker through the Python server and retry.":error.message;
+   return;
+  }finally{
+   controls.forEach(control=>control.disabled=false);
+   secondModel.disabled=!model.value;
+   mandatoryReview.disabled=!model.value;
+  }
+ }
+ active={transcript,model:model.value,secondModel:secondModel.value,mandatoryReview:mandatoryReview.checked};
+ discard(tasks);tasks.replaceChildren();byId("questions").replaceChildren();
+ for(const q of result.questions){
   const box=document.createElement("div");box.className="question";
   const heading=document.createElement("strong");heading.textContent="Review question";
   const question=document.createElement("p");question.textContent=q.question;
   const passage=document.createElement("blockquote");passage.textContent=q.passage;
   box.append(heading,question,passage);byId("questions").append(box);
  }
- sample.actions.forEach(item=>addTask({...item}));
- updateCount();byId("feedback").textContent="Reviewing "+names[sample.id]+".";
+ result.actions.forEach(item=>addTask({...item}));
+ syncReview();byId("feedback").textContent=model.value?"Reviewing two independent extractions.":"Reviewing "+names[sample.id]+".";
+ if(result.matching_warning) byId("feedback").textContent+=" "+result.matching_warning;
 };
 copy.onclick=async()=>{
  const list=Array.from(tasks.children).filter(row=>row.querySelector(".resolved").getAttribute("aria-pressed")==="true")
   .map(row=>row.querySelector("h3").textContent+" — "+row.querySelector(".meta").textContent).join("\n");
- try{await navigator.clipboard.writeText(list);byId("feedback").textContent="Resolved list copied.";}
- catch{const field=byId("manual");field.value=list;field.hidden=false;field.select();byId("feedback").textContent="Press Ctrl+C or Command+C to copy the selected list.";}
+ const field=byId("manual");
+ field.value=list;
+ field.hidden=false;
+ field.select();
+ try{
+  await navigator.clipboard.writeText(list);
+  byId("feedback").textContent="Resolved list copied. You can also copy the selected text below.";
+ }catch{
+  byId("feedback").textContent="Press Ctrl+C or Command+C to copy the selected list.";
+ }
 };
 </script></html>
