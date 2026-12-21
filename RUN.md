@@ -71,4 +71,4 @@ The paid command `python evals/paired.py --live --normalization --suite expanded
 
 ## Duplicate checking
 
-The app runs local Jaccard deduplication at 0.80 without an extra API request. Run `python -m unittest -v test_jaccard` to verify the inclusive boundary and merge checks. Run `python evals/paired.py --replay runs/paired-EXAMPLE` to apply Jaccard to saved development predictions.
+The app runs local Jaccard deduplication at 0.85 without an extra API request. Run `python -m unittest -v test_jaccard` to verify the inclusive boundary and merge checks. Run `python evals/paired.py --replay runs/paired-EXAMPLE` to apply Jaccard to saved development predictions.

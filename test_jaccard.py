@@ -14,10 +14,10 @@ class JaccardTests(unittest.TestCase):
         self.assertEqual(jaccard(set(), set()), 0)
 
     def test_inclusive_threshold(self):
-        a = card("Send the updated monthly client report to Finance")
-        b = card(a["task"] + " for review", mandatory=True, needs_review=True)
+        a = card("Send the updated monthly client report and all supporting expense records to Finance before the audit committee meeting")
+        b = card(a["task"] + " for internal review", mandatory=True, needs_review=True)
         merged, = run(a, b)["actions"]
-        self.assertEqual(merged["merge_score"], 0.80)
+        self.assertEqual(merged["merge_score"], 0.85)
         self.assertEqual(merged["merged_from"], [a, b])
         self.assertTrue(merged["mandatory"] and merged["needs_review"])
         c = card(b["task"] + " only")
@@ -38,9 +38,9 @@ class JaccardTests(unittest.TestCase):
             self.assertEqual(len(run(card(task), card(other))["actions"]), 2)
 
     def test_no_transitive_merging(self):
-        a = card("Send report to Finance")
-        b = card("Send updated report to Finance")
-        c = card("Send updated budget report to Finance")
+        a = card("Send the monthly report to Finance")
+        b = card("Send the updated monthly report to Finance")
+        c = card("Send the updated monthly budget report to Finance")
         result = run(a, b, c)
         self.assertEqual(len(result["deduplication"]["pairs"]), 2)
         self.assertEqual(len(result["actions"]), 3)

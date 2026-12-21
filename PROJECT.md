@@ -72,7 +72,7 @@ flowchart TD
     H --> D
     D --> C{At least two cards?}
     C -->|No| O[Organizer reviews and resolves tasks]
-    C -->|Yes| L{Word-set Jaccard at least 0.80?}
+    C -->|Yes| L{Word-set Jaccard at least 0.85?}
     L -->|No| O
     L -->|Yes| Z[Flag pair and check metadata and shared evidence]
     Z -->|Supported merge| K[Combine cards and preserve sources]
@@ -91,7 +91,7 @@ The app offers an experimental weighted check alongside the embedding-only basel
 
 ### Local duplicate check
 
-After field review, compare each pair of normalized task descriptions. Remove matching owner prefixes and date suffixes, case-fold and tokenize into sets of unique words. Jaccard similarity is the intersection size divided by the union size. Empty sets score zero. Flag pairs scoring at least 0.80 before rounding. The earlier embedding and weighted matching thresholds remain unchanged.
+After field review, compare each pair of normalized task descriptions. Remove matching owner prefixes and date suffixes, case-fold and tokenize into sets of unique words. Jaccard similarity is the intersection size divided by the union size. Empty sets score zero. Flag pairs scoring at least 0.85 before rounding. The earlier embedding and weighted matching thresholds remain unchanged.
 
 Merge groups only if every pair qualifies, all share a verified source, owners are known and equal, deadlines agree and recipient metadata is compatible. Different numbers or common negations and unresolved task or owner checks block automatic merging. Preserve both original cards, mandatory confirmation and pending deadline checks. Conflicting candidates stay visible for human review. See [offline comparison](evals/JACCARD.md).
 

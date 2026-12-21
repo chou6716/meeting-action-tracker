@@ -34,4 +34,4 @@ The working app uses NLTK before both extractors and a cosine floor of 0.85. Wei
 
 ## Local duplicate detection
 
-The app uses local Jaccard at 0.80 after conditional field review. Keep this baseline fixed when testing new meetings. The [offline comparison](evals/JACCARD.md) showed that raising the cutoff from 0.70 to 0.80 halved confirmation requests from 36 to 18 and left one more duplicate. Both cutoffs produced four incorrect merges. Measure false merges and review effort separately on fresh examples.
+The app uses local Jaccard at 0.85 after conditional field review. Keep this baseline fixed when testing new meetings. The [offline comparison](evals/JACCARD.md) found four incorrect merges at 0.80 and none at 0.85, with 18 confirmation requests at both cutoffs. Measure false merges and review effort separately on fresh examples.

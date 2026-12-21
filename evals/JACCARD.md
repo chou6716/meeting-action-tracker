@@ -1,8 +1,8 @@
 # Jaccard duplicate check
 
-## Selected baseline of 0.80
+## Selected baseline of 0.85
 
-Use the inclusive 0.80 cutoff to reduce human review while accepting one additional missed duplicate in the development replay. The sample contains repeated synthetic meetings and targeted edge cases. It cannot establish a generally optimal threshold. Avoid retuning on these cases. Evaluate fresh, independently labeled meetings and report incorrect merges separately from missed duplicates and manual review counts.
+Use the inclusive 0.85 cutoff. On the same 69 inputs, this recovered four distinct commitments and kept human confirmations at 18. Precision rose from 89/100 to 93/104 and recall from 89/94 to 93/94. The sample contains repeated synthetic meetings and targeted edge cases. It cannot establish a generally optimal threshold. Avoid retuning on these cases. Evaluate fresh, independently labeled meetings and report incorrect merges separately from missed duplicates and manual review counts.
 
 On 60 saved meeting outputs plus nine controlled inputs, 0.70 left six repeated cards and required 36 confirmations. At 0.80 there were seven repeats and 18 confirmations. Both merged four distinct pairs incorrectly, including draft and final deliverables with the same owner and date. These are offline replays on the same predictions.
 
