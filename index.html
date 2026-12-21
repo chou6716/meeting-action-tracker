@@ -172,6 +172,11 @@ function addTask(item){
  el("blockquote").textContent=item.evidence.join("\n");
  if(item.agreement){
   const panel=document.createElement("div");
+  if(item.match?.method==="semantic"){
+   const match=document.createElement("p");
+   match.textContent="Semantic task match · cosine similarity "+item.match.similarity.toFixed(3);
+   panel.append(match);
+  }
   const fieldNames={task:"Task",owner:"Owner",deadline:"Deadline"};
   for(const [field,assessment] of Object.entries(item.agreement)){
    const line=document.createElement("p");
@@ -244,6 +249,7 @@ byId("extract").onclick=async()=>{
  }
  result.actions.forEach(item=>addTask({...item}));
  syncReview();byId("feedback").textContent=secondModel.value&&model.value?"Reviewing two independent extractions.": "Reviewing "+(model.value||names[sample.id])+".";
+ if(result.matching_warning) byId("feedback").textContent+=" "+result.matching_warning;
 };
 copy.onclick=async()=>{
  const list=Array.from(tasks.children).filter(row=>row.querySelector(".resolved").getAttribute("aria-pressed")==="true")
