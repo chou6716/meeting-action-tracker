@@ -118,5 +118,381 @@
       }
     ],
     "expected_review_items": []
+  },
+  {
+    "id": "new-recurring",
+    "transcript": "Pia: I'll send the weekly staffing report to HR on Monday. I'll send the weekly staffing report to HR again on Friday.",
+    "expected_actions": [
+      {
+        "task": "Send staffing report to HR",
+        "owner": "Pia",
+        "deadline": "Monday"
+      },
+      {
+        "task": "Send staffing report to HR",
+        "owner": "Pia",
+        "deadline": "Friday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "new-same-owner",
+    "transcript": "Kai: I'll email the revised onboarding guide to Finance on Thursday. I'll also email the revised onboarding guide to Legal on Thursday.",
+    "expected_actions": [
+      {
+        "task": "Email revised onboarding guide to Finance",
+        "owner": "Kai",
+        "deadline": "Thursday"
+      },
+      {
+        "task": "Email revised onboarding guide to Legal",
+        "owner": "Kai",
+        "deadline": "Thursday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "new-restated",
+    "transcript": "Zoe: I'll archive the signed vendor agreement by Tuesday.\nBo: Who is filing that contract?\nZoe: That's me. Same agreement, same Tuesday deadline.",
+    "expected_actions": [
+      {
+        "task": "Archive signed vendor agreement",
+        "owner": "Zoe",
+        "deadline": "Tuesday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "new-cancel",
+    "transcript": "Sam: I'll send the launch notice tomorrow.\nJai: Cancel that, the launch was postponed.\nSam: Understood. I won't send it.",
+    "expected_actions": [],
+    "expected_review_items": []
+  },
+  {
+    "id": "editions",
+    "transcript": "Omar: I'll send the draft version of the quarterly customer retention report to Finance on Tuesday and the final version of the quarterly customer retention report to Finance on Tuesday.",
+    "expected_actions": [
+      {
+        "task": "Send draft retention report to Finance",
+        "owner": "Omar",
+        "deadline": "Tuesday"
+      },
+      {
+        "task": "Send final retention report to Finance",
+        "owner": "Omar",
+        "deadline": "Tuesday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "portals",
+    "transcript": "Jo: I'll post the revised annual customer service policy on the internal portal and post the revised annual customer service policy on the external portal by Friday.",
+    "expected_actions": [
+      {
+        "task": "Post policy on internal portal",
+        "owner": "Jo",
+        "deadline": "Friday"
+      },
+      {
+        "task": "Post policy on external portal",
+        "owner": "Jo",
+        "deadline": "Friday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "districts",
+    "transcript": "Ari: On Monday I'll send the complete list of open repair requests for the central district to Operations. I'll also send the complete list of open repair requests for the coastal district to Operations on Monday.",
+    "expected_actions": [
+      {
+        "task": "Send central district requests to Operations",
+        "owner": "Ari",
+        "deadline": "Monday"
+      },
+      {
+        "task": "Send coastal district requests to Operations",
+        "owner": "Ari",
+        "deadline": "Monday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "verbs",
+    "transcript": "Sal: I'll review the revised data retention policy for the European customer support team and then approve the revised data retention policy for the European customer support team.",
+    "expected_actions": [
+      {
+        "task": "Review retention policy",
+        "owner": "Sal",
+        "deadline": null
+      },
+      {
+        "task": "Approve retention policy",
+        "owner": "Sal",
+        "deadline": null
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "audiences",
+    "transcript": "Ren: I'll share the annual field training schedule with the Denver office by May 5 and with the Austin office by May 5.",
+    "expected_actions": [
+      {
+        "task": "Share schedule with Denver",
+        "owner": "Ren",
+        "deadline": "May 5"
+      },
+      {
+        "task": "Share schedule with Austin",
+        "owner": "Ren",
+        "deadline": "May 5"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "channels",
+    "transcript": "Lia: I'll email the signed lease to the tenant and mail a paper copy to the same tenant on Tuesday. Both copies go out Tuesday.",
+    "expected_actions": [
+      {
+        "task": "Email lease to tenant",
+        "owner": "Lia",
+        "deadline": "Tuesday"
+      },
+      {
+        "task": "Mail paper lease to tenant",
+        "owner": "Lia",
+        "deadline": "Tuesday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "recurring-count",
+    "transcript": "Moe: I'll take a headcount at noon. I'll take another headcount at 4 pm.",
+    "expected_actions": [
+      {
+        "task": "Take noon headcount",
+        "owner": "Moe",
+        "deadline": "noon"
+      },
+      {
+        "task": "Take second headcount",
+        "owner": "Moe",
+        "deadline": "4 pm"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "numbered",
+    "transcript": "Eli: I'll close ticket 407 on Thursday and close ticket 408 on Thursday.",
+    "expected_actions": [
+      {
+        "task": "Close ticket 407",
+        "owner": "Eli",
+        "deadline": "Thursday"
+      },
+      {
+        "task": "Close ticket 408",
+        "owner": "Eli",
+        "deadline": "Thursday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "handover",
+    "transcript": "Ada: I'll book the conference room for Tuesday.\nBo: I'll take that booking off your plate. I'll reserve it by noon.\nAda: Agreed. It's yours.",
+    "expected_actions": [
+      {
+        "task": "Book Tuesday conference room",
+        "owner": "Bo",
+        "deadline": "noon"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "return-owner",
+    "transcript": "Nia: I'll submit the grant by Friday.\nCal: I'll take over.\nCal: Actually, my access expired. Can you keep it, Nia?\nNia: Yes, I'll submit it by Friday.",
+    "expected_actions": [
+      {
+        "task": "Submit grant",
+        "owner": "Nia",
+        "deadline": "Friday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "relay",
+    "transcript": "Ali: I'll get the price sheet to Bea by Monday.\nBea: I'll check the figures by Tuesday. Then I'll send the sheet to the buyer by Wednesday.",
+    "expected_actions": [
+      {
+        "task": "Send price sheet to Bea",
+        "owner": "Ali",
+        "deadline": "Monday"
+      },
+      {
+        "task": "Check figures",
+        "owner": "Bea",
+        "deadline": "Tuesday"
+      },
+      {
+        "task": "Send sheet to buyer",
+        "owner": "Bea",
+        "deadline": "Wednesday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "changed-date",
+    "transcript": "Kip: I'll upload the photos on Monday. Correction, Wednesday instead of Monday.",
+    "expected_actions": [
+      {
+        "task": "Upload photos",
+        "owner": "Kip",
+        "deadline": "Wednesday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "acronym",
+    "transcript": "Uma: I'll send the purchase order to Procurement by Friday.\nWes: Who is emailing the PO?\nUma: I am. That's the same order.",
+    "expected_actions": [
+      {
+        "task": "Send purchase order to Procurement",
+        "owner": "Uma",
+        "deadline": "Friday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "archive-alias",
+    "transcript": "Tao: I'll put the receipts in the records folder.\nLee: So you're archiving the expense slips?\nTao: Yes, that's what I meant.",
+    "expected_actions": [
+      {
+        "task": "Archive receipts in records folder",
+        "owner": "Tao",
+        "deadline": null
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "dispatch",
+    "transcript": "Jan: I'll circulate the minutes by noon.\nPat: We still need someone to share the meeting notes.\nJan: Same document. I already said I'd send it by noon.",
+    "expected_actions": [
+      {
+        "task": "Circulate minutes",
+        "owner": "Jan",
+        "deadline": "noon"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "repetition",
+    "transcript": "Dev: I'll send the revised project budget to Finance for review. To repeat, I'll send the revised project budget to Finance for review.",
+    "expected_actions": [
+      {
+        "task": "Send revised budget to Finance",
+        "owner": "Dev",
+        "deadline": null
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "backtrack",
+    "transcript": "Fay: I'll print the badges.\nRob: The venue already printed them.\nFay: Great, cancel mine. I'll collect them on Friday.",
+    "expected_actions": [
+      {
+        "task": "Collect badges",
+        "owner": "Fay",
+        "deadline": "Friday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "past-future",
+    "transcript": "Max: I filed last month's report yesterday. I'll file this month's report tomorrow.",
+    "expected_actions": [
+      {
+        "task": "File this month's report",
+        "owner": "Max",
+        "deadline": "tomorrow"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "delegation",
+    "transcript": "Ivy: Can you update the volunteer roster, Dan?\nDan: Yes, by Thursday.\nIvy: I'll notify the volunteers by Friday.",
+    "expected_actions": [
+      {
+        "task": "Update roster",
+        "owner": "Dan",
+        "deadline": "Thursday"
+      },
+      {
+        "task": "Notify volunteers",
+        "owner": "Ivy",
+        "deadline": "Friday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "two-owners",
+    "transcript": "Ann: I'll complete my own safety checklist by Tuesday.\nEd: I'll complete my own safety checklist by Tuesday too. We each need a separate copy.",
+    "expected_actions": [
+      {
+        "task": "Complete own checklist",
+        "owner": "Ann",
+        "deadline": "Tuesday"
+      },
+      {
+        "task": "Complete own checklist",
+        "owner": "Ed",
+        "deadline": "Tuesday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "done",
+    "transcript": "Mae: Did you send both invoices?\nTim: Yes, both went out yesterday and payment already arrived.",
+    "expected_actions": [],
+    "expected_review_items": []
+  },
+  {
+    "id": "withdrawn",
+    "transcript": "Ike: I'll order a replacement monitor.\nKim: We found a spare. Please cancel the order.\nIke: I haven't ordered it yet. I won't order one.",
+    "expected_actions": [],
+    "expected_review_items": []
+  },
+  {
+    "id": "rejected",
+    "transcript": "Yan: Shall we add a second rehearsal?\nPaz: No, one is enough.\nYan: Agreed, no extra rehearsal.",
+    "expected_actions": [],
+    "expected_review_items": []
+  },
+  {
+    "id": "informational",
+    "transcript": "Ray: The warehouse closes at noon on Friday.\nLiz: Good to know. Our delivery arrived yesterday.",
+    "expected_actions": [],
+    "expected_review_items": []
   }
 ]
