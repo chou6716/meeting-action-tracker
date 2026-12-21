@@ -5,7 +5,24 @@ from math import isfinite, sqrt
 import requests
 
 EMBEDDING_MODEL = "text-embedding-3-small"
-SIMILARITY_THRESHOLD = 0.80
+SIMILARITY_THRESHOLD = 0.85
+WEIGHTED_THRESHOLD = 0.80
+WEIGHTS = {"task": 50, "owner": 20, "deadline": 15, "recipient": 15}
+
+
+def weighted_score(left, right, similarity):
+    """Only compare known attributes. Missing values give neither credit nor penalty."""
+    signals = {"task": similarity}
+    for field in ("owner", "deadline", "recipient"):
+        a, b = (task_key(getattr(item, field) or "") for item in (left, right))
+        if field == "recipient":
+            a, b = (v.removeprefix("the ") for v in (a, b))
+        if field == "deadline":
+            a, b = (v.removeprefix("by ").removeprefix("on ") for v in (a, b))
+        if a and b:
+            signals[field] = int(a == b)
+    points = sum(WEIGHTS[f] * value for f, value in signals.items())
+    return points / sum(WEIGHTS[f] for f in signals), signals
 
 
 def task_key(text):

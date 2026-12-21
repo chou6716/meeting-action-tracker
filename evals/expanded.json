@@ -1,0 +1,122 @@
+[
+  {
+    "id": "handoff",
+    "transcript": "Rae: I'll pass the launch checklist to Finn by Tuesday.\nFinn: Once I have it, I'll send the launch checklist to the vendor on Wednesday.",
+    "expected_actions": [
+      {
+        "task": "Pass the launch checklist to Finn",
+        "owner": "Rae",
+        "deadline": "Tuesday"
+      },
+      {
+        "task": "Send the launch checklist to the vendor",
+        "owner": "Finn",
+        "deadline": "Wednesday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "versions",
+    "transcript": "Luis: I'll submit the draft forecast to Finance by Monday. I'll submit the final forecast to Finance by Friday.",
+    "expected_actions": [
+      {
+        "task": "Submit the draft forecast to Finance",
+        "owner": "Luis",
+        "deadline": "Monday"
+      },
+      {
+        "task": "Submit the final forecast to Finance",
+        "owner": "Luis",
+        "deadline": "Friday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "recipients",
+    "transcript": "Mae: I'll send the survey results to Marketing on June 3.\nBo: I'll send the survey results to Engineering on June 3.",
+    "expected_actions": [
+      {
+        "task": "Send survey results to Marketing",
+        "owner": "Mae",
+        "deadline": "June 3"
+      },
+      {
+        "task": "Send survey results to Engineering",
+        "owner": "Bo",
+        "deadline": "June 3"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "restatement",
+    "transcript": "Pat: I'll share the workshop slides with Sales.\nLee: So Sales gets the deck from you?\nPat: Yes, I'll send them those slides.",
+    "expected_actions": [
+      {
+        "task": "Share workshop slides with Sales",
+        "owner": "Pat",
+        "deadline": null
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "two-dates",
+    "transcript": "Mona: I'll email the first attendance count on Monday. I'll email an updated attendance count on Wednesday.",
+    "expected_actions": [
+      {
+        "task": "Email the first attendance count",
+        "owner": "Mona",
+        "deadline": "Monday"
+      },
+      {
+        "task": "Email the updated attendance count",
+        "owner": "Mona",
+        "deadline": "Wednesday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "review-approve",
+    "transcript": "Iris: I'll review the policy tomorrow.\nSol: After Iris reviews it, I'll approve the policy on Friday.",
+    "expected_actions": [
+      {
+        "task": "Review the policy",
+        "owner": "Iris",
+        "deadline": "tomorrow"
+      },
+      {
+        "task": "Approve the policy",
+        "owner": "Sol",
+        "deadline": "Friday"
+      }
+    ],
+    "expected_review_items": []
+  },
+  {
+    "id": "closed",
+    "transcript": "Tia: I sent the receipt yesterday.\nEvan: Received. Please don't send it again.\nTia: Understood.",
+    "expected_actions": [],
+    "expected_review_items": []
+  },
+  {
+    "id": "undated",
+    "transcript": "Dee: I'll distribute the training notes.\nAsh: Thanks, Dee. I'll archive the training notes.",
+    "expected_actions": [
+      {
+        "task": "Distribute the training notes",
+        "owner": "Dee",
+        "deadline": null
+      },
+      {
+        "task": "Archive the training notes",
+        "owner": "Ash",
+        "deadline": null
+      }
+    ],
+    "expected_review_items": []
+  }
+]

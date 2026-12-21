@@ -1,10 +1,12 @@
 """Field agreement policy and offline checks."""
 from collections import Counter
 
+AGREEMENT_THRESHOLD = 0.75
+
 
 def requires_human_review(confidence, *, mandatory=False):
     """Review low agreement or a mandatory user request."""
-    return mandatory or not (0.85 < confidence <= 1)
+    return mandatory or not (AGREEMENT_THRESHOLD <= confidence <= 1)
 
 
 def field_agreement(predictions):
@@ -24,7 +26,8 @@ if __name__ == "__main__":
     assert field_agreement(["Tim", "Tom"]) == (None, 0.5)
     assert field_agreement([None, None]) == (None, 1.0)
     assert field_agreement(["Tim", "Tim"]) == ("Tim", 1.0)
-    for agreement, expected in [(0.5, True), (0.85, True), (0.86, False), (1, False)]:
+    for agreement, expected in [(0.5, True), (0.7499, True), (0.75, False), (1, False)]:
         assert requires_human_review(agreement) == expected
+    assert requires_human_review(0.75, mandatory=True)
     assert requires_human_review(1, mandatory=True)
     print("Agreement and mandatory review checks passed.")

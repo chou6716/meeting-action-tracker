@@ -1,0 +1,14 @@
+[
+ {"same":true,"a":["Send the onboarding guide to Sales","Ali","Monday","Sales"],"b":["Email the onboarding guide to Sales","Ali","Monday","Sales"]},
+ {"same":true,"a":["Share the onboarding guide with Sales","Ali","Monday","Sales"],"b":["Send the onboarding guide to Sales","Bea","Monday","Sales"]},
+ {"same":true,"a":["Send the April plan to the board","Max","May 1","board"],"b":["Email the April plan to the board","Max","May 2","board"]},
+ {"same":true,"a":["Send the invoice to Accounts","Dev","Friday","Accounts"],"b":["Email the invoice to Accounts",null,null,"Accounts"]},
+ {"same":true,"a":["Update the launch plan","Ana",null,null],"b":["Revise the launch plan","Ana",null,null]},
+ {"same":true,"a":["Distribute the meeting minutes","Tao","Tuesday",null],"b":["Circulate the meeting minutes","Tao","by Tuesday",null]},
+ {"same":false,"a":["Send the onboarding guide to Sales","Ali","Monday","Sales"],"b":["Send the onboarding guide to Finance","Bea","Monday","Finance"]},
+ {"same":false,"a":["Submit the draft forecast to Finance","Luis","Monday","Finance"],"b":["Submit the final forecast to Finance","Luis","Friday","Finance"]},
+ {"same":false,"a":["Email the weekly update on Monday","Dee","Monday",null],"b":["Email the weekly update on Friday","Dee","Friday",null]},
+ {"same":false,"a":["Submit the final budget","Tao","Tuesday",null],"b":["Submit the draft budget","Tao","Tuesday",null]},
+ {"same":false,"a":["Send the contract to Legal for review","Tina","Tuesday","Legal"],"b":["Send the contract to Legal for approval","Ravi","Thursday","Legal"]},
+ {"same":false,"a":["Send the September travel report to Finance","Sam","June 1","Finance"],"b":["Send the September travel report to Marketing","Sam","June 1","Marketing"]}
+]

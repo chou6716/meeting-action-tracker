@@ -3,6 +3,10 @@
 <title>Meeting Action Tracker</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#192c40;font:15px/1.5 system-ui,sans-serif}header{background:white;border-bottom:1px solid #d7e0ea;padding:18px max(5vw,20px);font-weight:700}main{max-width:1200px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.5fr);gap:20px;align-items:start}section,article{border:1px solid #d7e0ea;background:white;padding:20px;border-radius:12px}h1,h2,h3,p{margin:0 0 12px}h1,h2{font-size:19px}h3{font-size:16px}label{display:block;font-weight:550;margin-bottom:10px}input,select,textarea,button{font:inherit}input,textarea,select{display:block;width:100%;border:1px solid #adbbc9;border-radius:6px;padding:8px;background:white;color:inherit}textarea{resize:vertical}button{border:1px solid #adbbc9;border-radius:7px;background:white;color:#205588;padding:6px 12px;cursor:pointer}button:disabled{opacity:.5;cursor:default}button[aria-pressed=true],#extract{background:#23598a;color:white}blockquote{white-space:pre-wrap;border-left:3px solid #c8d5df;padding-left:10px;margin:9px 0;color:#445769}.question{background:#fff6dc;border:1px solid #e6d19e;padding:14px;border-radius:8px;margin-bottom:12px}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.head{justify-content:space-between}article{margin:10px 0}small,#feedback{color:#4b6074}.comment{white-space:pre-wrap;overflow-wrap:anywhere;line-height:20px;margin-top:6px}#manual{margin-top:12px}@media(max-width:720px){main{grid-template-columns:1fr;margin:16px auto}}
+.prediction{border:0;background:#fff1ce;color:#874900;font-size:14px;font-weight:600;padding:2px 7px;cursor:pointer}
+article details{margin:12px 0;color:#46586d;font-size:14px}summary{cursor:pointer;font-weight:600}
+article details p{margin:8px 0}.required{color:#922b24;background:#fff2ec;padding:10px;border-radius:6px}
+.required input{display:inline;width:auto;margin-right:7px}article{overflow-wrap:anywhere}
 </style>
 <header>Meeting Action Tracker</header>
 <main><section><h1>Meeting notes</h1><label>Sample meeting<select id="sample"></select></label>
@@ -15,8 +19,16 @@
 <label>Extractor B<select id="second-model">
 <option>gpt-4.1-mini</option><option>gpt-4.1</option>
 </select></label>
+<label>Task matching<select id="match-mode">
+<option value="weighted">Embeddings + weighted fields (experiment)</option>
+<option value="baseline">Embeddings only (baseline)</option>
+</select></label>
+<small>Both modes normalize notes with NLTK and require at least 0.85 similarity for non-exact matches and check for duplicates after review. Weighted mode also compares known owners, deadlines and recipients.</small>
+<label>Conditional reviewer<select id="reviewer">
+<option value="gpt-6.2-sol">GPT-6.2 Sol</option><option>gpt-4.1</option><option>gpt-4.1-mini</option>
+<option value="">Off (two extractors)</option></select></label>
 <label><input id="mandatory-review" type="checkbox" style="width:auto;display:inline"> Require human confirmation</label>
-<p><small>Sample mode uses saved results. Live extraction sends the transcript to OpenAI twice and requests embeddings only for tasks without a unique exact match. API charges may apply.</small></p></details>
+<p><small>Sample mode uses saved results. Live extraction sends the transcript to OpenAI twice and requests embeddings only for tasks without a unique exact match. An enabled reviewer receives the notes and flagged tasks once if needed. API charges may apply.</small></p></details>
 <button id="extract">Extract action items</button>
 <p id="feedback" role="status"></p></section>
 <section><div class="toolbar head"><h2>Action items</h2><button id="copy" disabled>Copy resolved list</button></div>
@@ -73,6 +85,60 @@
         "question": "Did Tom and Tim agree to shorten the next meeting?"
       }
     ]
+  },
+  {
+    "id": "reviewer-demo",
+    "transcript": "Nina: I'll send the revised agenda to the client by Thursday.\nOmar: I'll take over sending it. Does Thursday still work?\nNina: Yes. I'll get you the revised agenda by Wednesday afternoon.\nOmar: Let's ask the client whether they want a budget summary.",
+    "questions": [],
+    "actions": [
+      {
+        "task": "Send the revised agenda to the client",
+        "owner": "Omar",
+        "deadline": "Thursday",
+        "evidence": [
+          "Omar: I'll take over sending it. Does Thursday still work?",
+          "Nina: Yes."
+        ],
+        "agreement": {
+          "owner": {
+            "votes": [
+              "Nina",
+              "Omar"
+            ],
+            "confidence": 0.5
+          }
+        },
+        "predictions": {
+          "owner": {
+            "value": "Omar",
+            "reason": "Omar accepted the handoff and Nina confirmed it.",
+            "evidence": [
+              "Omar: I'll take over sending it.",
+              "Nina: Yes."
+            ]
+          }
+        }
+      },
+      {
+        "task": "Provide the revised agenda to Omar",
+        "owner": "Nina",
+        "deadline": "Wednesday afternoon",
+        "evidence": [
+          "Nina: Yes. I'll get you the revised agenda by Wednesday afternoon."
+        ]
+      },
+      {
+        "task": "Ask the client whether they want a budget summary",
+        "owner": null,
+        "deadline": null,
+        "evidence": [
+          "Omar: Let's ask the client whether they want a budget summary."
+        ],
+        "required_fields": [
+          "owner"
+        ]
+      }
+    ]
   }
 ]
 </script>
@@ -80,10 +146,14 @@
 const byId=id=>document.getElementById(id);
 const samples=JSON.parse(byId("samples").textContent);
 const notes=byId("notes"), picker=byId("sample"), tasks=byId("tasks"), copy=byId("copy");
-const names={"confirmed-and-unresolved":"Minutes and recording","completed-work":"Completed agreement","unresolved-proposal":"Meeting duration"};
+const names={"reviewer-demo":"Reviewer demo (illustrative)","confirmed-and-unresolved":"Minutes and recording","completed-work":"Completed agreement","unresolved-proposal":"Meeting duration"};
 let active=null;
 const model=byId("model");
 const secondModel=byId("second-model");
+const matchMode=byId("match-mode");
+matchMode.onchange=syncReview;
+const reviewer=byId("reviewer");
+reviewer.onchange=syncReview;
 const mandatoryReview=byId("mandatory-review");
 model.onchange=syncReview;
 secondModel.onchange=syncReview;
@@ -96,10 +166,10 @@ function syncReview(){
  picker.value=sample?.id??"custom";
  if(!sample) customNotes=notes.value;
  if(!model.value) mandatoryReview.checked=false;
- secondModel.disabled=!model.value;
+ secondModel.disabled=!model.value; reviewer.disabled=!model.value; matchMode.disabled=!model.value;
  mandatoryReview.disabled=!model.value;
  const current=active && active.transcript===notes.value.trim() && active.model===model.value
-  && active.secondModel===secondModel.value && active.mandatoryReview===mandatoryReview.checked;
+  && active.secondModel===secondModel.value && active.reviewer===reviewer.value && active.matchMode===matchMode.value && active.mandatoryReview===mandatoryReview.checked;
  tasks.hidden=!current;
  byId("questions").hidden=!current;
  byId("feedback").textContent=sample||model.value?"":"Select a model in Engineering Lab to extract custom notes.";
@@ -154,44 +224,91 @@ function addTask(item){
  const row=byId("card").content.firstElementChild.cloneNode(true);
  const el=selector=>row.querySelector(selector);
  const fields=el(".fields"), inputs=fields.querySelectorAll("input");
+ const fieldNames={task:"Task",owner:"Owner",deadline:"Deadline"};
+ const predicted=item.predictions||{}, required=item.required_fields||[];
+ const panel=document.createElement("details");
+ const summary=document.createElement("summary");
+ summary.textContent=Object.keys(predicted).length?"Why was this predicted?":"Review details";
+ panel.append(summary);
+ function note(text){
+  const line=document.createElement("p");line.textContent=text;panel.append(line);
+ }
+ if(item.merged_from){
+  summary.textContent+=" · "+item.merged_from.length+" source cards";
+  for(const source of item.merged_from){
+   note("Original task · "+source.task);
+   for(const [field,assessment] of Object.entries(source.agreement)){
+    note(fieldNames[field]+" votes · "+assessment.votes.map(v=>v??"Unspecified").join(" / "));
+   }
+  }
+ }
+ if(item.validation_errors) note("Original validation issues — "+item.validation_errors.join(", "));
+ if(typeof item.match?.similarity==="number") note("Task similarity "+item.match.similarity.toFixed(3));
+ if(item.match?.weighted_score!=null){
+  const scores=item.match.signals;
+  const describe=f=>scores[f]==null?"unknown":scores[f]?"agree":"differ";
+  note("Weighted match "+item.match.weighted_score.toFixed(3)+" · Owners "+describe("owner")+" · Deadlines "+describe("deadline")+" · Recipients "+describe("recipient"));
+ }
+ for(const [field,label] of Object.entries(fieldNames)){
+  const assessment=item.agreement?.[field];
+  if(assessment) note(label+" · "+Math.round(assessment.confidence*100)+"% original agreement · "+
+   assessment.votes.map((value,i)=>"Extractor "+(i+1)+": "+(value??"Unspecified")).join(" | "));
+  const prediction=predicted[field];
+  if(prediction){
+   note(label+" · "+item.reviewModel+" proposed "+prediction.value+". "+prediction.reason);
+   const passage=document.createElement("blockquote");
+   passage.textContent=prediction.evidence.join("\n");panel.append(passage);
+  }
+ }
+ el("blockquote").hidden=!item.evidence.length;
+ el("blockquote").textContent=item.evidence.join("\n");
+ if(panel.children.length>1) el("blockquote").after(panel);
+ const confirmBox=document.createElement("input");
+ confirmBox.type="checkbox";
+ const mustCheck=item.mandatory||item.possible_duplicate||required.length>0;
+ if(mustCheck){
+  const label=document.createElement("label");
+  label.className="required";
+  const names=item.mandatory?"all fields":required.map(f=>fieldNames[f]).join(", ");
+  const alert=document.createElement("strong");
+  alert.textContent=item.possible_duplicate
+   ?"Possible duplicate. Compare the cards and remove any repeat before resolving."+(names?" Check "+names+".":"")
+   :"Human review required · "+names;
+  label.append(alert,document.createElement("br"));
+  label.append(confirmBox,"I have checked these details.");
+  el(".resolved").parentElement.before(label);
+  confirmBox.onchange=()=>{if(!confirmBox.checked)resolve(false);show();};
+ }
+ function display(container,field,fallback){
+  container.append(item[field]?.trim()||fallback);
+  if(predicted[field]&&predicted[field].value===item[field]){
+   const badge=document.createElement("button");
+   badge.className="prediction";badge.textContent="(predicted)";
+   badge.setAttribute("aria-label","View prediction for "+fieldNames[field]);
+   badge.onclick=()=>{panel.open=!panel.open;if(panel.open)panel.scrollIntoView({block:"nearest"});};
+   container.append(" ",badge);
+  }
+ }
  function show(){
-  el("h3").textContent=item.task;
-  el(".meta").textContent="Owner: "+(item.owner||"Unassigned")+" · Due: "+(item.deadline||"Unspecified");
+  const title=el("h3"), meta=el(".meta");
+  title.replaceChildren();display(title,"task","Task description needed");
+  meta.replaceChildren("Owner: ");display(meta,"owner","Unassigned");
+  meta.append(" · Due: ");display(meta,"deadline","Unspecified");
+  el(".resolved").disabled=!item.task.trim()||!fields.hidden||Boolean(mustCheck&&!confirmBox.checked);
  }
  function resolve(value){
   el(".resolved").setAttribute("aria-pressed",String(value));
   el(".pending").setAttribute("aria-pressed",String(!value));
   updateCount();
  }
- el("blockquote").textContent=item.evidence.join("\n");
- if(item.agreement){
-  const panel=document.createElement("div");
-  if(typeof item.match?.similarity==="number"){
-   const match=document.createElement("p");
-   match.textContent=(item.match.method==="exact"?"Exact":"Semantic")+" task match · cosine similarity "+item.match.similarity.toFixed(3);
-   panel.append(match);
-  }
-  const fieldNames={task:"Task",owner:"Owner",deadline:"Deadline"};
-  for(const [field,assessment] of Object.entries(item.agreement)){
-   const line=document.createElement("p");
-   const label=document.createElement("strong");
-   label.textContent=fieldNames[field]+" · "+Math.round(assessment.confidence*100)+"% agreement";
-   line.append(label,document.createElement("br"));
-   const votes=assessment.votes.map((vote,index)=>"Extractor "+(index+1)+": "+(vote??"Unspecified"));
-   if(votes.length===1) votes.push("Other extractor: no matched task");
-   line.append(document.createTextNode(votes.join(" | ")),document.createElement("br"));
-   line.append(document.createTextNode(assessment.needs_review?"Needs human review — "+assessment.reason:assessment.reason));
-   panel.append(line);
-  }
-  el("blockquote").after(panel);
- }
  el(".edit").onclick=()=>{
   if(fields.hidden){
    [item.task,item.owner,item.deadline].forEach((v,i)=>inputs[i].value=v||"");
-   fields.hidden=false; el(".edit").textContent="Save"; inputs[0].focus();
+   fields.hidden=false; confirmBox.checked=false; resolve(false); show(); el(".edit").textContent="Save"; inputs[0].focus();
   }else{
    if(!inputs[0].value.trim()){inputs[0].focus();return;}
    [item.task,item.owner,item.deadline]=Array.from(inputs,i=>i.value.trim());
+   confirmBox.checked=false;
    fields.hidden=true;el(".edit").textContent="Edit";show();updateCount();
   }
  };
@@ -211,13 +328,13 @@ byId("extract").onclick=async()=>{
  if(active&&!confirm("Replace the current review and its edits if extraction succeeds?"))return;
  let result=sample;
  if(model.value){
-  const controls=[notes,picker,model,secondModel,mandatoryReview,byId("extract")];
+  const controls=[notes,picker,model,secondModel,reviewer,matchMode,mandatoryReview,byId("extract")];
   controls.forEach(control=>control.disabled=true);
-  byId("feedback").textContent="Running two independent extractors…";
+  byId("feedback").textContent="Extracting tasks and checking flagged fields…";
   try{
    const response=await fetch("/extract",{
     method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({transcript,model:model.value,second_model:secondModel.value,mandatory_review:mandatoryReview.checked})
+    body:JSON.stringify({transcript,model:model.value,second_model:secondModel.value,review_model:reviewer.value||null,weighted_matching:matchMode.value==="weighted",mandatory_review:mandatoryReview.checked})
    });
    if(response.status===413)throw new Error("Shorten the transcript and retry.");
    result=await response.json();
@@ -228,11 +345,11 @@ byId("extract").onclick=async()=>{
    return;
   }finally{
    controls.forEach(control=>control.disabled=false);
-   secondModel.disabled=!model.value;
+   secondModel.disabled=!model.value; reviewer.disabled=!model.value; matchMode.disabled=!model.value;
    mandatoryReview.disabled=!model.value;
   }
  }
- active={transcript,model:model.value,secondModel:secondModel.value,mandatoryReview:mandatoryReview.checked};
+ active={transcript,model:model.value,secondModel:secondModel.value,reviewer:reviewer.value,matchMode:matchMode.value,mandatoryReview:mandatoryReview.checked};
  discard(tasks);tasks.replaceChildren();byId("questions").replaceChildren();
  for(const q of result.questions){
   const box=document.createElement("div");box.className="question";
@@ -241,8 +358,14 @@ byId("extract").onclick=async()=>{
   const passage=document.createElement("blockquote");passage.textContent=q.passage;
   box.append(heading,question,passage);byId("questions").append(box);
  }
- result.actions.forEach(item=>addTask({...item}));
+ result.actions.forEach(item=>addTask({...item,reviewModel:result.reviewer?.model||"Example reviewer"}));
  syncReview();byId("feedback").textContent=model.value?"Reviewing two independent extractions.":"Reviewing "+names[sample.id]+".";
+ if(result.reviewer?.status==="completed"){
+  const count=result.actions.reduce((n,a)=>n+Object.keys(a.predictions).length,0);
+  byId("feedback").textContent=result.reviewer.model+" predicted "+count+" of "+result.reviewer.requested+" flagged fields.";
+ }
+ if(result.reviewer?.status==="unavailable") byId("feedback").textContent="Reviewer unavailable. Check the flagged fields manually.";
+ if(result.deduplication?.removed) byId("feedback").textContent+=" Duplicate cards combined: "+result.deduplication.removed+".";
  if(result.matching_warning) byId("feedback").textContent+=" "+result.matching_warning;
 };
 copy.onclick=async()=>{

@@ -40,38 +40,57 @@ In **Engineering Lab**, watch each node start, complete, or fail in real time. S
 
 ## Current system design
 
-Saved samples are an offline preview. Live requests require both model selections. Both extractors may use the same model. The backend validates each result before comparison. If either extraction fails, the request fails. If embeddings fail, exact pairs stay matched and remaining tasks stay separate with a warning. A task with no counterpart is embedded and flagged for review without a similarity score.
+The browser defaults to GPT-6.2 Sol for conditional review. Choose Off to run only the two extractors. API callers opt in through `review_model`. An extractor failure or invalid review question can still fail the meeting. Individual task errors are recoverable. In the current implementation, validation errors flag all fields on the affected card for Agent 3 when enabled.
+
+### Proposed routing update
+
+The diagram keeps the current matching thresholds and changes one route. A card with a validation error goes directly to human confirmation. Agent 3 handles unmatched or ambiguous candidates and field disagreements. The other cards continue independently. This routing change has not been implemented or evaluated.
 
 ```mermaid
 flowchart TD
-    UI[Meeting notes and two model selections] --> API[POST /extract]
-    API --> A[Extractor A and validation]
-    API --> B[Extractor B and validation]
-    A --> X[Match unique normalized tasks]
-    B --> X
-    X -->|Unique exact pairs| F[Calculate field agreement]
-    X -->|Remaining tasks| E[Embed remaining tasks and compare across extractors]
-    E -->|Unique pair scoring at least 0.80| F
-    E -->|Unmatched or unavailable| U[Keep separate for review]
-    U --> F
-    F --> R[Apply review policy using agreement and mandatory review]
-    A --> Q[Combine review questions]
-    B --> Q
-    Q --> D[Draft in browser]
-    R --> D
-    D --> H[Organizer edits and marks tasks Pending or Resolved]
-    H --> L[Copy resolved tasks only]
+    T[Original transcript] --> N[NLTK whitespace and quote normalization]
+    N --> A[Extractor A]
+    N --> B[Extractor B]
+    A --> R[Validate and restore original evidence]
+    B --> R
+    T -. Original wording .-> R
+    R --> X{Valid action?}
+    X -->|No| H[Require human confirmation]
+    X -->|Yes| Y{Unique exact match?}
+    Y -->|Yes| F[Field agreement]
+    Y -->|No| E[Embedding similarity]
+    E -->|At least 0.85| W[Optional weighted check at least 0.80]
+    W -->|Unique eligible pair| F
+    W -->|Rejected or ambiguous| Q
+    E -->|Unmatched| Q[Collect flagged fields]
+    F -->|Below 75%| Q
+    F -->|At least 75%| D[Draft]
+    Q -->|Enabled| S[Agent 3 reviews flagged fields]
+    S --> V{Validated determination?}
+    V -->|Yes| P[Mark field predicted]
+    P --> D
+    Q -->|Disabled| H
+    V -->|No or unavailable| H
+    H --> D
+    D --> L[Check for duplicate commitments in Python]
+    L -->|Confirmed duplicates| K[Combine cards and preserve sources]
+    L -->|Ambiguous| B2[Keep both and require review]
+    L -->|Distinct| O[Organizer reviews and resolves tasks]
+    K --> O
+    B2 --> O
 ```
 
-The backend verifies quotation presence and displays quotes for inspection. No field-level support check runs. Field flags are advisory. Resolution remains a manual task-level decision. Run `python -m unittest -v test_extraction` to exercise the application with offline provider responses.
+NLTK prepares one shared input for both extractors. It standardizes typographic quotes and spacing while preserving speaker turns, case, dates and negation. Each verified quote, deadline and review passage maps back to its original wording. spaCy is an offline comparison only. See [normalization results](evals/NORMALIZATION.md).
 
-## Planned orchestration experiment
+The reviewer gets the original transcript and flagged items. It can change only requested fields. The app verifies quotes and checks owner and deadline values against those quotes. A quote alone cannot prove a commitment. Reviewer judgments never count as independent votes. The organizer can expand a prediction, edit it, or remove the task. Unresolved fields require confirmation. The mandatory override requires confirmation on every card, even after successful predictions.
 
-Compare the current pair of extractors with an optional third reviewer. Test both conditional and always-on review. The three-agent cap applies to active model roles.
+### Option B experiment
 
-The planned live diagram will show the selected model, status, and elapsed time per role. If the reviewer times out, keep the extracted draft, label it **Review incomplete**, and allow a reviewer-only retry. Verify that the trace records the failure and retry and that the organizer receives one final list.
+The app offers an experimental weighted check alongside the embedding-only baseline. Both modes use the 0.85 cosine floor and final duplicate check. Exact pairs still bypass embeddings. The weighted mode additionally requires a score of at least 0.80 before checking uniqueness. Task similarity has weight 50, owner 20, deadline 15 and recipient 15. Known metadata contributes one for agreement or zero for disagreement. Omit a field if either prediction is unknown and divide by the sum of available weights. Recipient is matching metadata only. All unmatched records still reach the existing reviewer or manual fallback. See [paired results](evals/WEIGHTED.md).
 
-Compare architectures with the same model and cases. Then hold prompts, cases, and architecture fixed while changing one role’s model. Record configuration, prompt version, elapsed time, token usage, and estimated cost per meeting. Use case-level quality and observed correction effort to interpret the results.
+### Final duplicate check under evaluation
+
+After optional review, group identical normalized descriptions, ignoring repeated owner prefixes and matching due-date suffixes. Preserve recipients and qualifiers. Only combine cards with a shared source passage, the same known owner, and the same deadline with no pending fields. If both deadlines are absent, require the same explicit first-person commitment and carry over any deadline confirmation. Keep ambiguous groups separate for human confirmation. Differently worded paraphrases can still escape this check.
 
 ### Routing checkpoint
 
@@ -79,13 +98,11 @@ Calculate confidence independently for each matched task field: task description
 
 Prioritize precision when matching task descriptions. Compare normalized exact matching against embedding similarity using labeled pairs in `evals/task_pairs.json`. Inspect false merges for differences in action, deliverable, or recipient during evaluation. Leave uncertain matches separate for human review. Measure precision, recall, false merges and missed matches before selecting a similarity threshold.
 
-Reserve unique normalized exact pairs first. Send those pairs directly to field agreement. Embed and compare the remaining tasks using OpenAI `text-embedding-3-small`. Among these remaining tasks, only unique one-to-one candidates with cosine similarity >= 0.80 merge. The task field receives 100% agreement for a semantic match, regardless of its similarity score. Owner and deadline votes are compared separately. Run `python evals/matching.py` for the seven development pairs. The current rule found 3 true matches and 1 false match (final versus draft budget), giving 75% precision and 100% recall on this small sample.
+Reserve unique normalized exact pairs first. Send those pairs directly to field agreement. Embed and compare the remaining tasks using OpenAI `text-embedding-3-small`. Among these remaining tasks, only unique one-to-one candidates with cosine similarity >= 0.85 merge. The task field receives 100% agreement for a semantic match, regardless of its similarity score. Owner and deadline votes are compared separately. Run `python evals/matching.py` for the seven development pairs. The earlier 0.80 run found 3 true matches and 1 false match (final versus draft budget), giving 75% precision and 100% recall on this small sample.
 
-Flag a field when agreement is at or below 85% or mandatory review is enabled. Two unknown votes count as agreement and leave the field blank. Unanimous errors can pass. Unmatched tasks are flagged.
+Flag a field when agreement is below 75% or mandatory review is enabled. Two unknown votes count as agreement and leave the field blank. Unanimous errors can pass. Unmatched tasks are flagged.
 
 Run `python evals/routing.py` to check agreement and mandatory review.
-
-Later, compare the two independent extractors with an optional third agent for review. Only independent extractor votes count toward agreement. When a field requires human review, a reviewer may explain the disagreement and suggest a correction for organizer confirmation. An organizer requirement for human confirmation applies independently of the model outcome. Record field agreement, evidence and routing reasons in the trace. Compare actual reviewer calls, corrections, latency and cost against always reviewing the same meetings.
 
 ## Final deliverables
 

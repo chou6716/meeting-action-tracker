@@ -12,7 +12,7 @@ def provider(url, **kwargs):
     body = kwargs["json"]
     if url.endswith("/embeddings"):
         return Mock(json=lambda: {"data": [
-            {"index": i, "embedding": [1, 0] if i == 0 else [4, 3]}
+            {"index": i, "embedding": [1, 0, 0, 0, 0] if i == 0 else [17, 10, 3, 1, 1]}
             for i in range(len(body["input"]))
         ]})
     task = "Send the memo to the client" if body["model"] == app.MODELS[0] else "Forward the client the memo"
@@ -80,7 +80,14 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer dummy")
         self.assertIsNone(result["matching_warning"])
         self.assertEqual(len(result["actions"]), 1)
-        self.assertEqual(result["actions"][0]["match"], {"method": "semantic", "similarity": 0.8})
+        self.assertEqual(result["actions"][0]["match"], {"method": "semantic", "similarity": 0.85})
+
+    def test_below_similarity_threshold_stays_separate(self, post):
+        self.data["second_model"] = app.MODELS[1]
+        with patch("matching.cosine_similarity", return_value=0.8499):
+            result = self.client.post("/extract", json=self.data).get_json()
+        self.assertEqual(len(result["actions"]), 2)
+        self.assertTrue(all(a["match"]["method"] == "unmatched" for a in result["actions"]))
 
     def test_agreement_only_retains_quotes(self, post):
         self.data.update(second_model=app.MODELS[1], transcript="Tim: We discussed the memo.")

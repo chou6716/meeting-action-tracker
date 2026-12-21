@@ -51,3 +51,19 @@ Task precision was 19/22 (86.4%). Recall among valid drafts was 19/19. Across al
 The app flagged 27/66 fields. All three extra tasks were flagged. A reviewer would need to remove three tasks and recover four failed meetings. Actual edits and time were not measured. Of 22 questions, nine covered expected topics, nine repeated those topics within a draft and four were additional agenda questions.
 
 Median request time was 1.54 seconds. The 60 extraction and nine embedding calls reported 26,195 tokens. Estimated standard usage cost was $0.0492, excluding discounts or fees. Rates in repeat.py come from the model pages for [GPT-4.1](https://developers.openai.com/api/docs/models/gpt-4.1), [GPT-4.1-mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini) and [embeddings](https://developers.openai.com/api/docs/models/text-embedding-3-small). These are repeated observations of six cases, not 30 different meetings.
+
+## Conditional reviewer pilot
+
+One live round of six synthetic meetings with GPT-4.1-mini and GPT-4.1 at both 0.75 thresholds. Before each review, the runner captured the same draft for comparison. All requests succeeded. Each unmatched or invalid card counted as three fields. Mandatory confirmation was off.
+
+| Metric | Result |
+|---|---:|
+| Meetings invoking GPT-6.2 Sol | 2/6 |
+| Fields requiring confirmation before review | 14 |
+| Predictions passing checks | 10 |
+| Fields still requiring confirmation | 4 |
+| Review call times | 13.83 s and 3.91 s |
+
+The budget inquiry and recording decision still needed owner and date checks. The agenda delivery appeared twice in both drafts. All six expected commitments appeared in seven cards. A prediction passing validation measures coverage, not accuracy. Two separate calls and one small sample cannot establish general reliability. User edits and acceptance rates were not measured.
+
+The original pilot log omitted reviewer pricing. Applying [Sol standard rates](https://developers.openai.com/api/docs/models/gpt-6.2-sol) to its recorded usage, including 30-minute cache writes, gives about $0.0188 extra for Sol and $0.0295 overall. The runner now estimates these costs for new runs. Private run files stay local.

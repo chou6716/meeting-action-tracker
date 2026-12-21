@@ -56,3 +56,15 @@ Run `git status`. If the working tree is clean, run `git fetch origin`, switch t
 Run `python -m unittest -v test_extraction test_repeat` and `python evals/routing.py` offline. With a local API key configured, `python evals/repeat.py --live` makes 60 paid extraction calls plus embeddings. Use `--repeats 1` for a single round. The runner writes a configuration snapshot and one JSON line per meeting under the printed runs folder.
 
 Run `python evals/summarize.py runs/repeat-EXAMPLE` with the actual folder name to create summary.json without API calls. Check completed against planned requests and unpriced calls. Compare each output with the saved reference actions and questions manually for precision, recall and duplicate topics. Keep raw logs local.
+
+## Conditional review
+
+Choose Reviewer demo (illustrative) in sample mode and click Extract action items. Click (predicted) to inspect a single field. In live mode, select a reviewer or choose Off. GPT-6.2 Sol requires account access. A reviewer error leaves flagged fields with the organizer.
+
+Run `python -m unittest discover -v` and `python evals/routing.py` offline. For a paid comparison, use `python evals/repeat.py --live --repeats 1 --reviewer gpt-6.2-sol`. Each JSON line includes the pre-review baseline and final output from the same extractor requests. Count required fields separately from optional predictions. The baseline is a snapshot and does not incur a second round of calls.
+
+## Normalization experiment
+
+Install the updated requirements. NLTK needs no corpus downloads. For the optional offline comparison, install spaCy in your virtual environment with `python -m pip install "spacy>=3.8,<4"` and run `python evals/tokenizers.py`.
+
+The paid command `python evals/paired.py --live --normalization --suite expanded --repeats 3` compares original noisy inputs and NLTK at both thresholds. Run `python evals/paired.py --replay runs/paired-EXAMPLE` with the saved folder for offline counts. Review task identity manually against the reference actions. The possible-duplicate flag alone does not measure duplicate rate.

@@ -17,6 +17,14 @@ def summarize(rows):
         "validation_reasons": dict(Counter(
             (f["model"] + " / " + f["reason"]) for r in rows
             for f in r.get("validation_failures", []))),
+        "duplicates_removed": sum(r["output"].get("deduplication", {}).get("removed", 0) for r in ok),
+        "possible_duplicate_groups": sum(r["output"].get("deduplication", {}).get("flagged_groups", 0) for r in ok),
+        "recovered_tasks": sum(bool(a.get("validation_errors")) for a in actions),
+        "manual_tasks": sum(bool(a.get("needs_review")) for a in actions),
+        "reviewer_calls": sum(r["output"].get("reviewer", {}).get("status") in ("completed", "unavailable") for r in ok),
+        "predicted_fields": sum(len(a.get("predictions", {})) for a in actions),
+        "remaining_fields": sum(len(a.get("required_fields", [])) for a in actions),
+        "task_errors": dict(Counter(reason for a in actions for reason in a.get("validation_errors", []))),
         "matching_warnings": sum(bool(r["output"].get("matching_warning")) for r in ok),
         "tasks": len(actions), "flagged": sum(flags), "fields": len(flags),
         "questions": sum(len(r["output"]["questions"]) for r in ok),

@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 
 from evals.routing import field_agreement, requires_human_review
-from matching import semantic_candidates
+from matching import semantic_candidates, weighted_score, WEIGHTED_THRESHOLD
 
 
 def normalize(value, field):
@@ -27,7 +27,7 @@ def match_exact(first, second):
         task_key = normalize(action.task, "task")
         match = next((item for item in remaining
                       if normalize(item.task, "task") == task_key), None)
-        if counts[0][task_key] == counts[1][task_key] == 1 and match is not None:
+        if task_key and counts[0][task_key] == counts[1][task_key] == 1 and match is not None:
             remaining.remove(match)
             exact_pairs.append((action, match))
         else:
@@ -35,12 +35,17 @@ def match_exact(first, second):
     return exact_pairs, unmatched, remaining
 
 
-def compare_reviews(reviews, transcript, mandatory=False, key=None):
+def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=False):
     first, second = (review.actions for review in reviews)
     exact_pairs, unmatched, remaining = match_exact(first, second)
 
     fields = ("task", "owner", "deadline")
     groups = [(pair, {"method": "exact", "similarity": None}) for pair in exact_pairs]
+    # Exact counterparts share a card. Never send a failed prediction to embeddings.
+    for items in (unmatched, remaining):
+        groups.extend(((item,), {"method": "unmatched", "similarity": None})
+                      for item in items if item._issues)
+        items[:] = [item for item in items if not item._issues]
     warning = None
     candidates = {}
     if unmatched or remaining:
@@ -52,22 +57,50 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None):
             )
         except (requests.RequestException, ValueError, KeyError, TypeError):
             warning = "Semantic matching unavailable. Unmatched tasks require human review."
-    for action in unmatched:
-        matches = [item for item in remaining if (action.task, item.task) in candidates]
-        if len(matches) == 1:
-            match = matches[0]
-            rivals = [item for item in unmatched if (item.task, match.task) in candidates]
-            if len(rivals) == 1:
-                remaining.remove(match)
-                groups.append(((action, match), {
-                    "method": "semantic", "similarity": candidates[action.task, match.task],
-                }))
+    # A text can occur on multiple cards. Score and count edges by card index.
+    edges = {}
+    rivals = Counter()
+    checks = []
+    for i, left in enumerate(unmatched):
+        edges[i] = []
+        for j, right in enumerate(remaining):
+            similarity = candidates.get((left.task, right.task))
+            if similarity is None:
+                continue
+            info = {"method": "semantic", "similarity": similarity}
+            if weighted:
+                score, signals = weighted_score(left, right, similarity)
+                checks.append(dict(left=i, right=j, score=score, signals=signals))
+                if score < WEIGHTED_THRESHOLD:
+                    continue
+                info.update(weighted_score=score, signals=signals)
+            edges[i].append((j, info))
+            rivals[j] += 1
+
+    used = set()
+    for i, action in enumerate(unmatched):
+        if len(edges[i]) == 1:
+            j, info = edges[i][0]
+            if rivals[j] == 1:
+                used.add(j)
+                groups.append(((action, remaining[j]), info))
                 continue
         groups.append(((action,), {"method": "unmatched", "similarity": None}))
-    groups.extend(((action,), {"method": "unmatched", "similarity": None}) for action in remaining)
+    groups.extend(((action,), {"method": "unmatched", "similarity": None}) for j, action in enumerate(remaining) if j not in used)
 
     actions = []
     for group, match_info in groups:
+        issues = list(dict.fromkeys(reason for item in group for reason in item._issues))
+        if issues:
+            # A valid counterpart can supply the draft, but the pair still needs a human.
+            draft = next((a for a in group if not a._issues), group[0]).model_dump()
+            draft["validation_errors"] = issues
+            draft["needs_review"] = True
+            draft["match"] = {"method": "manual", "similarity": None}
+            draft["agreement"] = {}
+            draft["evidence"] = list(dict.fromkeys(q for a in group for q in a.evidence))
+            actions.append(draft)
+            continue
         draft = group[0].model_dump()
         draft["match"] = match_info
         draft["agreement"] = {}
@@ -98,11 +131,12 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None):
         for question in review.questions:
             if question.model_dump() not in questions:
                 questions.append(question.model_dump())
-    return {"actions": actions, "questions": questions, "matching_warning": warning}
+    return {"actions": actions, "questions": questions, "matching_warning": warning,
+            "weighted_matching": weighted, "candidate_checks": checks}
 
 
-def extract_pair(extract, transcript, models, key, mandatory=False):
+def extract_pair(extract, transcript, models, key, mandatory=False, weighted=False):
     with ThreadPoolExecutor(max_workers=2) as executor:
         futures = [executor.submit(extract, transcript, model, key) for model in models]
         reviews = [future.result() for future in futures]
-    return compare_reviews(reviews, transcript, mandatory, key=key)
+    return compare_reviews(reviews, transcript, mandatory, key=key, weighted=weighted)
