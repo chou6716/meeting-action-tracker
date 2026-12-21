@@ -31,3 +31,7 @@ Option B was tested in the local Engineering Lab with the 0.80 embedding floor, 
 ## Normalization trial
 
 The working app uses NLTK before both extractors and a cosine floor of 0.85. Weighting stays at 0.80 and field agreement at 75%. See [the comparison](evals/NORMALIZATION.md). The stricter threshold did not improve task precision. Investigate duplicate wording and rejected evidence. The [default routing](PROJECT.md#action-routing) sends every extracted action into matching and carries validation issues forward for later review. The [paired trial](evals/ROUTING_TRIAL.md) reduced requested reviewer fields from 74 to 68 with no improvement in final task quality or human review counts.
+
+## Local duplicate detection
+
+The app uses local Jaccard at 0.70 after conditional field review. Keep this baseline fixed when testing new meetings. The [offline comparison](evals/JACCARD.md) found more confirmation requests at this cutoff. Measure false merges and review effort separately on fresh examples.

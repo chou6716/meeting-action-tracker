@@ -70,10 +70,13 @@ flowchart TD
     Q -->|Disabled| H[Require human confirmation]
     V -->|No or unavailable| H
     H --> D
-    D --> L[Check for duplicate commitments in Python]
-    L -->|Confirmed duplicates| K[Combine cards and preserve sources]
-    L -->|Ambiguous| B2[Keep both and require review]
-    L -->|Distinct| O[Organizer reviews and resolves tasks]
+    D --> C{At least two cards?}
+    C -->|No| O[Organizer reviews and resolves tasks]
+    C -->|Yes| L{Word-set Jaccard at least 0.70?}
+    L -->|No| O
+    L -->|Yes| Z[Flag pair and check metadata and shared evidence]
+    Z -->|Supported merge| K[Combine cards and preserve sources]
+    Z -->|Conflicting or ambiguous| B2[Keep cards and require review]
     K --> O
     B2 --> O
 ```
@@ -86,9 +89,11 @@ The reviewer gets the original transcript and flagged items. It can change only 
 
 The app offers an experimental weighted check alongside the embedding-only baseline. Both modes use the 0.85 cosine floor and final duplicate check. Exact pairs still bypass embeddings. The weighted mode additionally requires a score of at least 0.80 before checking uniqueness. Task similarity has weight 50, owner 20, deadline 15 and recipient 15. Known metadata contributes one for agreement or zero for disagreement. Omit a field if either prediction is unknown and divide by the sum of available weights. Recipient is matching metadata only. All unmatched records still reach the existing reviewer or manual fallback. See [paired results](evals/WEIGHTED.md).
 
-### Final duplicate check under evaluation
+### Local duplicate check
 
-After optional review, group identical normalized descriptions, ignoring repeated owner prefixes and matching due-date suffixes. Preserve recipients and qualifiers. Only combine cards with a shared source passage, the same known owner, and the same deadline with no pending fields. If both deadlines are absent, require the same explicit first-person commitment and carry over any deadline confirmation. Keep ambiguous groups separate for human confirmation. Differently worded paraphrases can still escape this check.
+After field review, compare each pair of normalized task descriptions. Remove matching owner prefixes and date suffixes, case-fold and tokenize into sets of unique words. Jaccard similarity is the intersection size divided by the union size. Empty sets score zero. Flag pairs scoring at least 0.70 before rounding. The earlier embedding and weighted matching thresholds remain unchanged.
+
+Merge groups only if every pair qualifies, all share a verified source, owners are known and equal, deadlines agree and recipient metadata is compatible. Different numbers or common negations and unresolved task or owner checks block automatic merging. Preserve both original cards, mandatory confirmation and pending deadline checks. Conflicting candidates stay visible for human review. See [offline comparison](evals/JACCARD.md).
 
 ### Routing checkpoint
 

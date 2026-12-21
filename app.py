@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, PrivateAttr, ValidationError
 from normalization import prepare, QUOTE_MARKS
 from orchestration import extract_pair
 import reviewer
-from reconciliation import reconcile
+from jaccard import reconcile
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__, static_folder=None)

@@ -27,6 +27,7 @@ article details p{margin:8px 0}.required{color:#922b24;background:#fff2ec;paddin
 <label>Conditional reviewer<select id="reviewer">
 <option value="gpt-6.2-sol">GPT-6.2 Sol</option><option>gpt-4.1</option><option>gpt-4.1-mini</option>
 <option value="">Off (two extractors)</option></select></label>
+<small>Local duplicate checking flags pairs at 70% Jaccard similarity or higher.</small>
 <label><input id="mandatory-review" type="checkbox" style="width:auto;display:inline"> Require human confirmation</label>
 <p><small>Sample mode uses saved results. Live extraction sends the transcript to OpenAI twice and requests embeddings only for tasks without a unique exact match. An enabled reviewer receives the notes and flagged tasks once if needed. API charges may apply.</small></p></details>
 <button id="extract">Extract action items</button>
@@ -233,6 +234,10 @@ function addTask(item){
  function note(text){
   const line=document.createElement("p");line.textContent=text;panel.append(line);
  }
+ if(item.duplicate_check){
+  note("Possible duplicate at "+(item.duplicate_check.score*100).toFixed(1)+"% Jaccard similarity. "+item.duplicate_check.reason);
+ }
+ if(item.merge_score!=null) note("Merged at "+(item.merge_score*100).toFixed(1)+"% minimum Jaccard similarity. Shared evidence and compatible details confirmed.");
  if(item.merged_from){
   summary.textContent+=" · "+item.merged_from.length+" source cards";
   for(const source of item.merged_from){
@@ -365,6 +370,7 @@ byId("extract").onclick=async()=>{
   byId("feedback").textContent=result.reviewer.model+" predicted "+count+" of "+result.reviewer.requested+" flagged fields.";
  }
  if(result.reviewer?.status==="unavailable") byId("feedback").textContent="Reviewer unavailable. Check the flagged fields manually.";
+ if(result.deduplication?.pairs?.length) byId("feedback").textContent+=" Pairs at or above "+Math.round(result.deduplication.threshold*100)+"% Jaccard similarity: "+result.deduplication.pairs.length+".";
  if(result.deduplication?.removed) byId("feedback").textContent+=" Duplicate cards combined: "+result.deduplication.removed+".";
  if(result.matching_warning) byId("feedback").textContent+=" "+result.matching_warning;
 };

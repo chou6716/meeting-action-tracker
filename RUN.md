@@ -68,3 +68,7 @@ Run `python -m unittest discover -v` and `python evals/routing.py` offline. For 
 Install the updated requirements. NLTK needs no corpus downloads. For the optional offline comparison, install spaCy in your virtual environment with `python -m pip install "spacy>=3.8,<4"` and run `python evals/tokenizers.py`.
 
 The paid command `python evals/paired.py --live --normalization --suite expanded --repeats 3` compares original noisy inputs and NLTK at both thresholds. Run `python evals/paired.py --replay runs/paired-EXAMPLE` with the saved folder for offline counts. Review task identity manually against the reference actions. The possible-duplicate flag alone does not measure duplicate rate.
+
+## Duplicate checking
+
+The app runs local Jaccard deduplication at 0.70 without an extra API request. Run `python -m unittest -v test_jaccard` to verify the inclusive boundary and merge checks. Run `python evals/paired.py --replay runs/paired-EXAMPLE` to apply Jaccard to saved development predictions.
