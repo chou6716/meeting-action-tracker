@@ -5,7 +5,7 @@ from math import isfinite, sqrt
 import requests
 
 EMBEDDING_MODEL = "text-embedding-3-small"
-SIMILARITY_THRESHOLD = 0.75
+SIMILARITY_THRESHOLD = 0.80
 ACTION_ALIASES = {"email": "send", "revise": "update"}
 
 
