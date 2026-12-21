@@ -42,9 +42,9 @@ In **Engineering Lab**, watch each node start, complete, or fail in real time. S
 
 The browser defaults to GPT-6.2 Sol for conditional review. Choose Off to run only the two extractors. API callers opt in through `review_model`. An extractor failure or invalid review question can still fail the meeting. Individual task errors are recoverable. In the current implementation, validation errors flag all fields on the affected card for Agent 3 when enabled.
 
-### Proposed routing update
+### Action routing
 
-The diagram keeps the current matching thresholds and changes one route. A card with a validation error goes directly to human confirmation. Agent 3 handles unmatched or ambiguous candidates and field disagreements. The other cards continue independently. This routing change has not been implemented or evaluated.
+Every extracted action enters task matching. Validation records issues and restores original wording without routing any action directly to human review or Agent 3. Unresolved issues travel with the action and prevent automatic acceptance even when both extractors agree. A missing task description counts as unmatched if it cannot be compared. The [paired evaluation](evals/ROUTING_TRIAL.md) compares this default with the previous implementation.
 
 ```mermaid
 flowchart TD
@@ -54,22 +54,20 @@ flowchart TD
     A --> R[Validate and restore original evidence]
     B --> R
     T -. Original wording .-> R
-    R --> X{Valid action?}
-    X -->|No| H[Require human confirmation]
-    X -->|Yes| Y{Unique exact match?}
+    R --> Y{Unique exact match?}
     Y -->|Yes| F[Field agreement]
     Y -->|No| E[Embedding similarity]
     E -->|At least 0.85| W[Optional weighted check at least 0.80]
     W -->|Unique eligible pair| F
     W -->|Rejected or ambiguous| Q
     E -->|Unmatched| Q[Collect flagged fields]
-    F -->|Below 75%| Q
-    F -->|At least 75%| D[Draft]
+    F -->|Below 75% or unresolved issue| Q
+    F -->|At least 75% and no issues| D[Draft]
     Q -->|Enabled| S[Agent 3 reviews flagged fields]
     S --> V{Validated determination?}
     V -->|Yes| P[Mark field predicted]
     P --> D
-    Q -->|Disabled| H
+    Q -->|Disabled| H[Require human confirmation]
     V -->|No or unavailable| H
     H --> D
     D --> L[Check for duplicate commitments in Python]

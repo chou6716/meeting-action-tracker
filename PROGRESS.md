@@ -14,7 +14,7 @@ Five repetitions of six meetings are complete. Read [the repeated evaluation](ev
 
 ## Partial recovery
 
-The app keeps valid tasks when another action fails validation. Check the pending card for separate task, evidence and deadline errors. Invalid actions skip voting and are counted separately in the evaluation summary. Offline regression coverage includes nine valid tasks and one invalid deadline. The live evaluation above predates these changes.
+The app keeps valid tasks when another action fails validation. Check the pending card for separate task, evidence and deadline errors. Flagged actions participate in voting and retain their validation errors. Offline regression coverage includes nine valid tasks and one invalid deadline. The live evaluation above predates these changes.
 
 ## Conditional reviewer
 
@@ -30,4 +30,4 @@ Option B was tested in the local Engineering Lab with the 0.80 embedding floor, 
 
 ## Normalization trial
 
-The working app uses NLTK before both extractors and a cosine floor of 0.85. Weighting stays at 0.80 and field agreement at 75%. See [the comparison](evals/NORMALIZATION.md). The stricter threshold did not improve task precision. Investigate duplicate wording and rejected evidence. The [proposed routing update](PROJECT.md#proposed-routing-update) sends validation failures to human confirmation. The live app still offers Agent 3 a correction attempt for these failures.
+The working app uses NLTK before both extractors and a cosine floor of 0.85. Weighting stays at 0.80 and field agreement at 75%. See [the comparison](evals/NORMALIZATION.md). The stricter threshold did not improve task precision. Investigate duplicate wording and rejected evidence. The [default routing](PROJECT.md#action-routing) sends every extracted action into matching and carries validation issues forward for later review. The [paired trial](evals/ROUTING_TRIAL.md) reduced requested reviewer fields from 74 to 68 with no improvement in final task quality or human review counts.

@@ -38,9 +38,10 @@ class RecoveryTests(unittest.TestCase):
         self.assertIsNone(manual["deadline"])
         self.assertEqual(manual["validation_errors"], ["Unsupported deadline"])
         stats = summarize([dict(status=200, output=result, seconds=1, calls=[])])
-        self.assertEqual((stats["manual_tasks"], stats["fields"], stats["flagged"]), (1, 27, 0))
+        self.assertEqual((stats["manual_tasks"], stats["fields"], stats["flagged"]), (1, 30, 3))
 
-    def test_independent_reasons(self):
+    @patch("matching.embed_tasks", side_effect=lambda texts, key: {t: [1] for t in texts})
+    def test_independent_reasons(self, embed):
         for changes, reasons in [
             ({"task": " "}, ["Missing task"]),
             ({"evidence": []}, ["Missing evidence"]),
@@ -51,7 +52,11 @@ class RecoveryTests(unittest.TestCase):
                 item, = self.extract([self.action(**changes)], [])["actions"]
                 self.assertEqual(item["validation_errors"], reasons)
                 self.assertTrue(item["needs_review"])
-                self.assertEqual(item["agreement"], {})
+                self.assertEqual(item["match"]["method"], "unmatched")
+                self.assertEqual(set(item["agreement"]), {"task", "owner", "deadline"})
+                self.assertTrue(all(v["needs_review"] for v in item["agreement"].values()))
+
+        embed.assert_called_once_with(["Send the memo"], "offline-dummy")
 
     def test_missing_keys_do_not_discard_neighbors(self):
         invalid = {"owner": None, "deadline": None}
@@ -65,6 +70,16 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(task["validation_errors"], ["Unsupported evidence"])
         self.assertEqual(task["evidence"], ["Send the memo by Thursday."])
         self.assertEqual(task["owner"], "Ava")
+
+    def test_default_matches_flagged_paraphrase_before_review(self):
+        with patch("matching.embed_tasks", side_effect=lambda texts, key: {t: [1] for t in texts}):
+            result = self.extract([self.action(evidence=["Invented"])],
+                                  [self.action(task="Email the memo")])
+        card, = result["actions"]
+        self.assertEqual(card["match"]["method"], "semantic")
+        self.assertEqual(card["agreement"]["task"]["votes"], ["Send the memo", "Email the memo"])
+        self.assertTrue(card["needs_review"])
+        self.assertEqual(card["validation_errors"], ["Unsupported evidence"])
 
     def test_bad_envelope_still_fails(self):
         with self.assertRaises(ValueError):

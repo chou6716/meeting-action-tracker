@@ -1,6 +1,7 @@
 """Paired development experiment. Each worker runs multiple paths with shared model responses."""
 from concurrent.futures import ProcessPoolExecutor
 from copy import deepcopy
+from functools import partial
 from datetime import datetime, timezone
 import argparse
 import json
@@ -14,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import app
 import matching
+import orchestration
 import reviewer
 from reconciliation import reconcile
 from evals.repeat import measure
@@ -23,7 +25,7 @@ def noisy(text):
     return text.replace("'", "\u2019").replace(" ", "  ").replace(":  ", ":\t").replace("\n", "\r\n")
 
 
-def compare(case, weighted_trial=False, normalization_trial=False):
+def compare(case, weighted_trial=False, normalization_trial=False, routing_trial=False):
     cache = {}
     original = requests.post
     results = {}
@@ -31,7 +33,19 @@ def compare(case, weighted_trial=False, normalization_trial=False):
     modes = [(t, w, True) for t, w in modes]
     if normalization_trial:
         modes = [(t, True, norm) for norm in (False, True) for t in (0.80, 0.85)]
-    for threshold, weighted, norm in modes:
+    if routing_trial:
+        modes = [(matching.SIMILARITY_THRESHOLD, True, True)] * 2
+    for index, (threshold, weighted, norm) in enumerate(modes):
+        proposed = not routing_trial or index == 1
+        counts = {}
+
+        def record(reviews, *args, **kwargs):
+            items = [a for r in reviews for a in r.actions]
+            counts["inputs"] = len(items)
+            counts["issues"] = sum(bool(a._issues) for a in items)
+            return compare_reviews(reviews, *args, **kwargs)
+
+        compare_reviews = partial(orchestration.compare_reviews, match_all=proposed)
         calls = []
 
         def shared(url, **kwargs):
@@ -48,6 +62,7 @@ def compare(case, weighted_trial=False, normalization_trial=False):
             return response
 
         with (patch.object(requests, "post", shared),
+              patch.object(orchestration, "compare_reviews", record),
               patch.object(matching, "SIMILARITY_THRESHOLD", threshold),
               patch.object(app, "extractor_for", app.extractor_for if norm else lambda _: app.extract),
               patch.object(app, "reconcile", lambda result: result),
@@ -58,7 +73,9 @@ def compare(case, weighted_trial=False, normalization_trial=False):
         label = "weighted" if weighted else f"{threshold:.2f}"
         if normalization_trial:
             label = ("nltk" if norm else "raw") + f"-{threshold:.2f}"
-        results[label] = dict(calls=calls, status=response.status_code, before=output,
+        if routing_trial:
+            label = "proposed" if proposed else "baseline"
+        results[label] = dict(counts=counts, calls=calls, status=response.status_code, before=output,
             after=reconcile(deepcopy(output)) if response.status_code == 200 else None)
     return results
 
@@ -88,25 +105,28 @@ def main():
     mode.add_argument("--replay", type=Path)
     trial = parser.add_mutually_exclusive_group()
     trial.add_argument("--normalization", action="store_true", help="Compare raw and normalized noisy inputs at 0.80 and 0.85 with weighting")
+    trial.add_argument("--routing", action="store_true", help="Test matching before routing validation errors")
     trial.add_argument("--weighted", action="store_true", help="Compare 0.80 with and without the additional weighted check")
-    parser.add_argument("--suite", choices=["cases", "expanded"], default="cases")
+    parser.add_argument("--suite", choices=["cases", "expanded", "development"], default="cases")
     parser.add_argument("--repeats", type=int, default=5)
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("At least one repetition is required")
     if args.replay:
         return replay(args.replay)
-    cases = json.loads((ROOT / "evals" / (args.suite + ".json")).read_text(encoding="utf8"))
+    suites = ["cases", "expanded"] if args.suite == "development" else [args.suite]
+    cases = [case for suite in suites for case in
+             json.loads((ROOT / "evals" / (suite + ".json")).read_text(encoding="utf8"))]
     if args.normalization:
         for case in cases:
             case["transcript"] = noisy(case["transcript"])
     folder = ROOT / "runs" / datetime.now(timezone.utc).strftime("paired-%Y%m%dT%H%M%SZ")
     folder.mkdir(parents=True)
-    (folder / "config.json").write_text(json.dumps(dict(cases=cases, repeats=args.repeats, weighted=args.weighted or args.normalization, normalization_trial=args.normalization,
+    (folder / "config.json").write_text(json.dumps(dict(cases=cases, repeats=args.repeats, routing_trial=args.routing, weighted=args.weighted or args.normalization or args.routing, normalization_trial=args.normalization,
         models=app.MODELS, reviewer=reviewer.SOL), indent=2), encoding="utf8")
     print(folder, flush=True)
     with ProcessPoolExecutor(max_workers=3) as pool:
-        jobs = [(n, c["id"], pool.submit(compare, c, args.weighted, args.normalization)) for n in range(1, args.repeats + 1) for c in cases]
+        jobs = [(n, c["id"], pool.submit(compare, c, args.weighted, args.normalization, args.routing)) for n in range(1, args.repeats + 1) for c in cases]
         for n, name, future in jobs:
             result = future.result()
             (folder / f"{n}-{name}.json").write_text(json.dumps(result, indent=2), encoding="utf8")

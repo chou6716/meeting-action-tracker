@@ -35,17 +35,20 @@ def match_exact(first, second):
     return exact_pairs, unmatched, remaining
 
 
-def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=False):
+def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=False, *, match_all=True):
     first, second = (review.actions for review in reviews)
     exact_pairs, unmatched, remaining = match_exact(first, second)
 
     fields = ("task", "owner", "deadline")
     groups = [(pair, {"method": "exact", "similarity": None}) for pair in exact_pairs]
-    # Exact counterparts share a card. Never send a failed prediction to embeddings.
+    # Only the historical evaluation baseline excludes all flagged predictions.
+    def excluded(item):
+        return not item.task.strip() if match_all else bool(item._issues)
+
     for items in (unmatched, remaining):
         groups.extend(((item,), {"method": "unmatched", "similarity": None})
-                      for item in items if item._issues)
-        items[:] = [item for item in items if not item._issues]
+                      for item in items if excluded(item))
+        items[:] = [item for item in items if not excluded(item)]
     warning = None
     candidates = {}
     if unmatched or remaining:
@@ -91,8 +94,7 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=Fal
     actions = []
     for group, match_info in groups:
         issues = list(dict.fromkeys(reason for item in group for reason in item._issues))
-        if issues:
-            # A valid counterpart can supply the draft, but the pair still needs a human.
+        if issues and not match_all:
             draft = next((a for a in group if not a._issues), group[0]).model_dump()
             draft["validation_errors"] = issues
             draft["needs_review"] = True
@@ -101,7 +103,10 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=Fal
             draft["evidence"] = list(dict.fromkeys(q for a in group for q in a.evidence))
             actions.append(draft)
             continue
-        draft = group[0].model_dump()
+        draft = next((a for a in group if not a._issues), group[0]).model_dump()
+        if issues:
+            draft["validation_errors"] = issues
+            draft["needs_review"] = True
         draft["match"] = match_info
         draft["agreement"] = {}
         for field in fields:
@@ -112,12 +117,13 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=Fal
                     confidence = 1.0
             else:
                 confidence = 0.5
-            review = requires_human_review(confidence, mandatory=mandatory)
+            review = bool(issues) or requires_human_review(confidence, mandatory=mandatory)
             draft["agreement"][field] = {
                 "confidence": confidence,
                 "needs_review": review,
                 "votes": values,
-                "reason": "Unmatched task" if len(group) == 1 else
+                "reason": "Unresolved validation issue" if issues else
+                          "Unmatched task" if len(group) == 1 else
                           "Mandatory human confirmation" if mandatory else
                           "Extractors disagree" if confidence < 1 else
                           "Both extractors returned unknown" if values[0] is None else "Extractors agree",
