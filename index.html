@@ -74,7 +74,30 @@ const notes=byId("notes"), picker=byId("sample"), tasks=byId("tasks"), copy=byId
 const names={"confirmed-and-unresolved":"Minutes and recording","completed-work":"Completed agreement","unresolved-proposal":"Meeting duration"};
 let active=null;
 for(const sample of samples) picker.add(new Option(names[sample.id],sample.id));
-function selectSample(){notes.value=samples.find(s=>s.id===picker.value).transcript; byId("feedback").textContent="";}
+picker.add(new Option("Custom notes", "custom"));
+let customNotes="";
+function syncReview(){
+ const sample=samples.find(s=>s.transcript.trim()===notes.value.trim());
+ picker.value=sample?.id??"custom";
+ if(!sample) customNotes=notes.value;
+ const current=active!==null && active===sample;
+ tasks.hidden=!current;
+ byId("questions").hidden=!current;
+ byId("feedback").textContent=sample?"":"Custom notes are kept in this tab. Extraction currently supports the three sample meetings.";
+ if(current){
+  updateCount();
+ }else{
+  copy.disabled=true;
+  byId("manual").hidden=true;
+  byId("count").textContent=sample?"Extract this meeting to review its action items.":"Choose a sample meeting to try extraction.";
+ }
+ return sample;
+}
+function selectSample(){
+ notes.value=samples.find(s=>s.id===picker.value)?.transcript??customNotes;
+ syncReview();
+}
+notes.oninput=syncReview;
 picker.onchange=selectSample;
 selectSample();
 function updateCount(){
@@ -141,8 +164,8 @@ function addTask(item){
  show();tasks.append(row);
 }
 byId("extract").onclick=()=>{
- const sample=samples.find(s=>s.transcript.trim()===notes.value.trim());
- if(!sample){byId("feedback").textContent="Choose a sample meeting to extract. Your current review is still available.";return;}
+ const sample=syncReview();
+ if(!sample)return;
  if(active===sample){byId("feedback").textContent="This meeting is already open for review.";return;}
  if(active&&!confirm("Replace the current review with this sample?"))return;
  active=sample;discard(tasks);tasks.replaceChildren();byId("questions").replaceChildren();
@@ -154,12 +177,20 @@ byId("extract").onclick=()=>{
   box.append(heading,question,passage);byId("questions").append(box);
  }
  sample.actions.forEach(item=>addTask({...item}));
- updateCount();byId("feedback").textContent="Reviewing "+names[sample.id]+".";
+ syncReview();byId("feedback").textContent="Reviewing "+names[sample.id]+".";
 };
 copy.onclick=async()=>{
  const list=Array.from(tasks.children).filter(row=>row.querySelector(".resolved").getAttribute("aria-pressed")==="true")
   .map(row=>row.querySelector("h3").textContent+" — "+row.querySelector(".meta").textContent).join("\n");
- try{await navigator.clipboard.writeText(list);byId("feedback").textContent="Resolved list copied.";}
- catch{const field=byId("manual");field.value=list;field.hidden=false;field.select();byId("feedback").textContent="Press Ctrl+C or Command+C to copy the selected list.";}
+ const field=byId("manual");
+ field.value=list;
+ field.hidden=false;
+ field.select();
+ try{
+  await navigator.clipboard.writeText(list);
+  byId("feedback").textContent="Resolved list copied. You can also copy the selected text below.";
+ }catch{
+  byId("feedback").textContent="Press Ctrl+C or Command+C to copy the selected list.";
+ }
 };
 </script></html>
