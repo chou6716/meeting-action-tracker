@@ -257,6 +257,7 @@ def review_notes():
                     structured_request, source_quote, transcript.translate(QUOTE_MARKS))
                 info = reviewed["reviewer"]
                 stats.update(status=info["status"], requested=info["requested"],
+                             cross_card_links=len(info.get("links", [])),
                              predicted=sum(len(a["predictions"]) for a in reviewed["actions"]))
             with stage("Duplicate screening", model=duplicate_model) as stats:
                 output = (hybrid.reconcile(reviewed, transcript, key, structured_request, duplicate_model)

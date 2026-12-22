@@ -14,17 +14,22 @@ from reconciliation import combine, identity, covers_cards
 COSINE_FLOOR = 0.75
 ERRORS = (requests.RequestException, ValueError, TypeError, KeyError, AttributeError)
 PROMPT = dedup.PROMPT + "\n" + POLICY + """
+Read the entire original transcript independently, including later corrections.
 Only group cards linked by candidate pairs. Every pair within a group must be a candidate.
 For complementary parts of a continuous commitment use combine with IDs in source
 order, citing the full sentence. This requires a compound_pairs link for every pair.
 For duplicate descriptions use merge with the most complete card first. Never merge
 away a complementary action. Do not infer recipients from questions.
 A merge quote can span contiguous turns when they explicitly restate one commitment.
-It must overlap evidence for every member. Use review if uncertain."""
+It must overlap evidence for every member. For an explicit reassignment or
+superseding correction of the same obligation use replace, exactly two IDs,
+active card FIRST. Quote the original and the acceptance or correction together.
+Do not replace a handoff with its subsequent delivery or merge recurring work.
+Only use replace for pairs in replacement_pairs. Use review if uncertain."""
 
 
 class Group(dedup.Group):
-    decision: Literal["merge", "combine", "review"]
+    decision: Literal["merge", "combine", "replace", "review"]
 
 
 class Plan(dedup.Plan):
@@ -43,6 +48,25 @@ def supported(group, members, transcript):
                 and covers_cards(group.quote, members, transcript))
 
 
+def confirmed_replacement(group, members, transcript, recommendations):
+    if len(members) != 2 or not group.reason.strip():
+        return False
+    active, old = members
+    kind = recommendations.get(tuple(group.ids))
+    if not kind or not covers_cards(group.quote, members, transcript):
+        return False
+    _, owner, due = identity(active)
+    _, old_owner, old_due = identity(old)
+    quote = matching.task_key(group.quote)
+    if not owner or owner not in quote or not active["task"].strip():
+        return False
+    if old_due and not due:
+        return False
+    if kind == "reassigned":
+        return bool(old_owner and old_owner != owner and old_owner in quote)
+    return kind == "superseded" and owner == old_owner
+
+
 def reconcile(result, transcript, key, request, model=dedup.MODEL):
     cards = result["actions"]
     info = result["deduplication"] = dict(method="hybrid", model=model, removed=0, flagged_groups=0,
@@ -52,6 +76,11 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
     keys = [identity(c) for c in cards]
     local, pending, candidates = set(), set(), []
     compounds = set()
+    links = result.get("reviewer", {}).get("links", [])
+    suggested = {tuple(sorted((link["keep"], link["other"]))) for link in links}
+    replacements = {(link["keep"], link["other"]): link["kind"] for link in links
+                    if link["kind"] in ("reassigned", "superseded")}
+    info["reviewer_pairs"] = sorted(suggested)
     info.update(scores=[], threshold=COSINE_FLOOR)
     for i, j in combinations(range(len(cards)), 2):
         members = [cards[i], cards[j]]
@@ -59,6 +88,8 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
             local.add((i, j))
         elif shared_sentence(members, transcript):
             compounds.add((i, j))
+        elif (i, j) in suggested:
+            pending.add((i, j))
         elif compatible(members):
             candidates.append((i, j))
     if candidates:
@@ -94,7 +125,8 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
 
     def merge(ids, group=None):
         members = [cards[i] for i in ids]
-        merged = combine(members, preferred=members[0] if group else None)
+        replacing = bool(group and group.decision == "replace")
+        merged = combine(members, preferred=members[0] if group else None, replacement=replacing)
         if group and group.decision == "combine":
             merged["task"] = joined_tasks(members)
             merged["compound"] = dict(model=model, quote=group.quote, reason=group.reason)
@@ -103,7 +135,7 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
                                             decision=group.decision)
         else:
             merged["merge_score"] = 1.0
-        if len({c.get("recipient") for c in members}) > 1:
+        if not replacing and len({c.get("recipient") for c in members}) > 1:
             merged["recipient"] = None
         for i in ids:
             del output[i]
@@ -122,6 +154,8 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
         pairs = sorted((i,j) for i,j in candidates if i in review_ids and j in review_ids)
         info["pairs"] = pairs
         payload = dict(transcript=transcript, candidate_pairs=pairs, compound_pairs=sorted(compounds),
+                       replacement_pairs=sorted(tuple(sorted(ids)) for ids in replacements
+                                                if tuple(sorted(ids)) in pairs),
                        cards=[dict(cards[i], id=i) for i in review_ids])
         try:
             raw = request(json.dumps(payload, ensure_ascii=False), model, key,
@@ -137,7 +171,9 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
             info["status"] = "completed"
             for g in plan.groups:
                 members = [cards[i] for i in g.ids]
-                if (g.decision == "combine" and g.reason.strip()
+                if g.decision == "replace" and confirmed_replacement(g, members, transcript, replacements):
+                    merge(g.ids, g)
+                elif (g.decision == "combine" and g.reason.strip()
                         and all(p in compounds for p in combinations(sorted(g.ids), 2))
                         and g.quote.strip() == shared_sentence(members, transcript)):
                     merge(g.ids, g)

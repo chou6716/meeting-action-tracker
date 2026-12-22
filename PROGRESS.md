@@ -4,7 +4,9 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 
 ## Current checkpoint
 
-Previous Hybrid with compound policy v2. Sol reviews requested fields and Luna checks potential duplicates and compound actions. See the [design](PROJECT.md#current-system-design).
+Extended Sol + Luna is the selected architecture. The earlier [compound-policy hybrid](https://github.com/chou6716/meeting-action-tracker/tree/85857ee5d592f7e5da968f4dce3e68c6ed7acea8) remains available for comparison. Read the [paired stress test](evals/CROSS_CARD_STRESS.md) before comparing results. Both versions reproduced their 48 meeting outputs and 12 controlled reviewer outputs during offline verification with saved responses. Raw responses stay local.
+
+In one unresolved case, Bea's two descriptions of checking the figures scored 0.7322. Without a flag elsewhere, neither reviewer ran. The proposed shortcut for identical owner, deadline and evidence has not been implemented. Keep the 0.75 threshold unchanged pending evaluation.
 
 ## Decisions to preserve
 
@@ -40,7 +42,7 @@ The working app uses NLTK before both extractors and a cosine floor of 0.85. Wei
 
 ## Duplicate screening
 
-The live UI sends possible compound actions directly to Luna. Other compatible non-exact pairs require cosine similarity of at least 0.75. Local Jaccard 0.85 remains available. The [42-meeting comparison](evals/LUNA.md) used fixed upstream predictions and fresh duplicate-stage requests. The holdout remains reserved.
+The live UI sends possible compound actions directly to Luna. When field review runs, Sol compares all cards. Supported links can also reach Luna directly. Both reviewers receive the full transcript. Other compatible non-exact pairs require cosine similarity of at least 0.75. Local Jaccard 0.85 remains available. The [42-meeting comparison](evals/LUNA.md) used fixed upstream predictions and fresh duplicate-stage requests. The holdout remains reserved.
 
 ## Next lesson
 

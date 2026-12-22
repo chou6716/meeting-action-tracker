@@ -19,6 +19,17 @@ python app.py
 
 Open [the local app](http://127.0.0.1:56118/). Stop the server with Ctrl+C. The tests and saved samples work without credentials. If using the portfolio instead, clone `https://github.com/chou6716/AI_Projects.git` with `--recurse-submodules` and enter its `meeting-action-tracker` directory before creating the environment.
 
+## Verify either architecture
+
+After activating the virtual environment, run the following offline checks.
+
+```sh
+python -m unittest discover -q
+python evals/routing.py
+```
+
+For the previous compound-policy hybrid, run `git worktree add --detach ../tracker-compound 85857ee` from the tracker repository. Run the same checks inside that directory using the activated environment. Your main checkout stays on Extended Sol + Luna. See the [comparison](evals/CROSS_CARD_STRESS.md). The tests use simulated provider responses. The original live runs and private credentials are excluded from Git.
+
 ## Live extraction
 
 Set `OPENAI_API_KEY` in the environment or create a local `.env` beside `app.py` with one line, `OPENAI_API_KEY=<your own key>`. Never commit credentials. Use a key with access to the selected models and embeddings. Choose both models and extract synthetic notes. A 503 indicates missing credentials. If validation fails, the request returns an error and the notes remain editable.
@@ -81,7 +92,7 @@ Run `python -m unittest discover -v` and `python evals/routing.py` offline. The 
 
 Start the app with `python app.py` in the project virtual environment. Set `OPENAI_API_KEY` in the server environment or in an ignored .env beside app.py. Each live extraction creates a Meeting Action Tracker trace in the key's project. Select the dashboard link under the result and look for the displayed trace ID in [OpenAI Traces](https://platform.openai.com/traces). The SDK exports completed spans in batches. A trace ID indicates local creation and does not guarantee delivery.
 
-Expand Parallel extraction to compare Extractor A and Extractor B. Inspect Match tasks and compare fields for the 0.85 matching threshold. The matching span also records numeric field agreement, completeness, the weighted score when available and a deadline cue flag for up to 50 cards. Duplicate screening reports up to 50 scored pairs as zero-based card indices and cosine scores. Its 0.75 threshold applies only to the hybrid duplicate check. The compound_candidates count shows pairs sent directly for continuous-commitment review without cosine scoring. Prepare results shows how many cards still need confirmation.
+Expand Parallel extraction to compare Extractor A and Extractor B. Inspect Match tasks and compare fields for the 0.85 matching threshold. The matching span also records numeric field agreement, completeness, the weighted score when available and a deadline cue flag for up to 50 cards. In Field review, cross_card_links counts supported links identified across all draft cards. In hybrid mode, those links can reach Luna without an embedding score. Duplicate screening reports up to 50 scored pairs as zero-based card indices and cosine scores. Its 0.75 threshold applies only to the hybrid duplicate check. The compound_candidates count shows pairs sent directly for continuous-commitment review without cosine scoring. Prepare results shows how many cards still need confirmation.
 
 Only selected metadata is recorded in these custom spans. Keep transcript text, quotes, prompts, response content, exceptions and keys out of trace attributes. Live extraction still sends input to the configured models and incurs normal model costs. Set the environment variable `OPENAI_AGENTS_DISABLE_TRACING=1` before launching to disable export.
 

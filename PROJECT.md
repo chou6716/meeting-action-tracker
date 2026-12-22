@@ -48,7 +48,7 @@ The development suite now has 48 meetings and 59 expected commitments. Six refer
 
 ## Current system design
 
-The browser defaults to GPT-6.2 Sol for conditional review. Choosing Off disables field review. Duplicate review has a separate setting. API callers opt in through `review_model`. An extractor failure or invalid review question can still fail the meeting. Individual task errors are recoverable. In the current implementation, validation errors flag all fields on the affected card for Agent 3 when enabled.
+The current browser default is Extended Sol + Luna. See the [paired evaluation](evals/CROSS_CARD_STRESS.md). Turning off field review leaves duplicate review independently selectable. API callers opt in through `review_model`. An extractor failure or invalid review question can still fail the meeting. Individual task errors are recoverable. In the current implementation, validation errors flag all fields on the affected card for Agent 3 when enabled.
 
 ### Action routing
 
@@ -56,54 +56,56 @@ Every extracted action enters task matching. Validation records issues and resto
 
 ```mermaid
 flowchart TD
-    T[Original transcript] --> N[NLTK whitespace and quote normalization]
-    N --> A[Extractor A]
-    N --> B[Extractor B]
-    A --> R[Validate and restore original evidence]
-    B --> R
-    T -. Original wording .-> R
-    R --> Y{Unique exact match?}
-    Y -->|Yes| F[Field agreement]
-    Y -->|No| E[Embedding similarity]
-    E -->|At least 0.85| W[Weighted check at least 0.80]
-    W -->|Unique eligible pair| F
-    W -->|Rejected or ambiguous| Q
-    E -->|Unmatched| Q[Collect flagged fields]
-    F -->|Conflict, validation issue or missed deadline cue| Q
-    F -->|Accepted fields| D[Draft cards]
-    Q -->|Enabled| S[Sol reviews flagged fields]
-    T -. Full original transcript .-> S
-    S --> V[Validate field decisions]
-    V -->|Determined| P[Mark predicted and consolidate matching compound decisions]
-    P --> D
-    Q -->|Disabled| H[Require human confirmation]
-    V -->|Unresolved fields| H
-    H --> D
-    D --> C{At least two cards?}
-    C -->|No| O[Organizer reviews and resolves tasks]
+    T[Original meeting transcript] --> N[NLTK normalization]
+    N --> A[Extractor A · GPT-4.1 mini]
+    N --> B[Extractor B · GPT-4.1]
+    A --> V[Validate fields and restore original quotes]
+    B --> V
+    V --> E{Unique exact task match?}
+    E -->|Yes| F[Compare task, owner and deadline votes]
+    E -->|No| W{Unique pair with cosine ≥ 0.85 and weighted score ≥ 0.80?}
+    W -->|Yes| F
+    W -->|No| Q[Flag unmatched fields]
+    F --> G[Flag agreement below 75% and validation issues]
+    G --> R[For two missing deadlines, flag only on a regex hit or another issue]
+    R --> J[Collect all draft cards and flags]
+    Q --> J
+    J --> Y{Any flagged fields and reviewer enabled?}
+    Y -->|Yes| S[Sol decides flagged fields and compares all cards]
+    T -. Full transcript .-> S
+    S --> P[Validate predictions and links, consolidate shared compound decisions]
+    P --> D[Carry forward unresolved fields for human confirmation]
+    Y -->|No| D
+    D --> C{Multiple cards?}
+    C -->|No| O[Organizer inspects, edits and resolves cards]
     C -->|Yes| L{Safe exact duplicate?}
-    L -->|Yes| K[Combine cards and preserve sources]
-    L -->|No| G2{One coordinated sentence with shared owner and timing?}
-    G2 -->|Yes| U
-    T -. Full original transcript .-> U
-    G2 -->|No| M{Compatible metadata?}
-    M -->|No| O
-    M -->|Yes| N2{Duplicate cosine at least 0.75?}
-    N2 -->|No| O
-    N2 -->|Yes| U[Luna reviews candidates]
-    U -->|Distinct| O
-    U -->|Validated duplicate or compound| K
-    U -->|Uncertain or unavailable| B2[Keep cards and require review]
-    N2 -->|Embedding failure| B2
+    L -->|Yes| K[Merge locally and retain source cards]
     K --> O
+    L -->|No| X{Compound candidate or supported Sol link?}
+    X -->|Yes| U[Luna checks candidate groups]
+    X -->|No| M{Compatible owner, deadline and recipient?}
+    M -->|No| O
+    M -->|Yes| Z{Cosine ≥ 0.75?}
+    Z -->|Yes| U
+    Z -->|No| O
+    Z -->|Embedding failure| H[Keep cards for human confirmation]
+    T -. Full transcript .-> U
+    U --> I{Validate decision against source}
+    I -->|Distinct| O
+    I -->|Duplicate or compound| B2[Merge or join actions and preserve sources]
+    I -->|Same successor confirmed by both reviewers| B3[Keep active card and prior history]
+    I -->|Uncertain or invalid| H
+    U -->|Unavailable| H
     B2 --> O
+    B3 --> O
+    H --> O
 ```
 
 NLTK prepares one shared input for both extractors. It standardizes typographic quotes and spacing while preserving speaker turns, case, dates and negation. Each verified quote, deadline and review passage maps back to its original wording. When both deadlines are missing, scan verified task evidence with regex. A hit goes directly to the conditional field reviewer. On a miss, leave the deadline blank unless another review rule applies. NLTK still handles transcript normalization. See [normalization results](evals/NORMALIZATION.md).
 
 ASAP and "as soon as possible" count as deadlines when they apply to a commitment. Show them as "ASAP (unknown referenced date)" and "As soon as possible (unknown referenced date)" on the card and in the copied list. Preserve relative windows verbatim. For a standalone window such as "within five business days", show "Within five business days (unknown referenced date)" on the card and in the copied list. Keep that clarification out of the evidence, model votes and stored deadline.
 
-The reviewer makes the final automated decision for each requested field. Sol receives the original transcript and flagged cards. Extractor votes and scores stay in the audit details. A validated decision can override both extractors and survives duplicate selection. Explicit event-relative timing can be determined without a calendar date. The app verifies quotes and checks owner and deadline values against those quotes. A quote alone cannot prove a commitment. Reviewer judgments never count as independent votes. The organizer can expand a prediction, edit it, or remove the task. Unresolved fields require confirmation. The mandatory override requires confirmation on every card, even after successful predictions.
+The reviewer makes the final automated decision for each requested field. Whenever a field triggers the reviewer, it sees the full original transcript and every draft card. Cards without requested fields are context for comparing commitments. The reviewer can identify duplicates, accepted reassignments and explicit corrections anywhere in the meeting. Extractor votes and scores stay in the audit details. A validated decision can override both extractors and survives duplicate selection. Explicit event-relative timing can be determined without a calendar date. The app verifies quotes and checks owner and deadline values against those quotes. A quote alone cannot prove a commitment. Reviewer judgments never count as independent votes. The organizer can expand a prediction, edit it, or remove the task. Unresolved fields require confirmation. The mandatory override requires confirmation on every card, even after successful predictions.
 
 ### Option B experiment
 
@@ -117,7 +119,7 @@ Merge groups only if every pair qualifies, all share a verified source, owners a
 
 ### Default duplicate screening
 
-After field review, safe exact duplicates can merge locally. Compound candidates go directly to the hybrid reviewer. Luna receives the full original transcript and candidate cards. Remaining candidates need a known matching owner, equal deadlines (including two unknowns) and no conflicting known recipients. Embed these pairs in one batch. A score of at least 0.75 qualifies a pair for conditional Luna review. Shared evidence or dates alone cannot trigger it. Python validates group membership, metadata and verbatim supporting quotes. Preserve pending fields and mandatory confirmation. See [the paired comparison](evals/LUNA.md).
+After field review, safe exact duplicates can merge locally. Source-backed reviewer links and compound candidates go directly to the hybrid reviewer. Luna receives the full original transcript and candidate cards. A replacement requires both reviewers to select the same active card and evidence covering both. The previous card remains in the history. Failed validation retains both cards for confirmation. Remaining candidates need a known matching owner, equal deadlines (including two unknowns) and no conflicting known recipients. Embed these pairs in one batch. A score of at least 0.75 qualifies a pair for conditional Luna review. Shared evidence or dates alone cannot trigger it. Python validates group membership, metadata and verbatim supporting quotes. Preserve pending fields and mandatory confirmation. See [the paired comparison](evals/LUNA.md).
 
 ### Routing checkpoint
 

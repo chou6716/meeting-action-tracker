@@ -249,7 +249,8 @@ function addTask(item){
   note("Source passage: "+item.compound.quote);
  }
  if(item.semantic_merge){
-  note("Semantic merge by "+item.semantic_merge.model+". "+item.semantic_merge.reason);
+  const operation=item.semantic_merge.decision==="replace"?"Replacement confirmed by ":"Semantic merge by ";
+  note(operation+item.semantic_merge.model+". "+item.semantic_merge.reason);
   note("Source passage: "+item.semantic_merge.quote);
  }
  if(item.duplicate_check){

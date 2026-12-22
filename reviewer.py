@@ -2,6 +2,7 @@
 import json
 import re
 from typing import Literal
+from reconciliation import covers_cards
 from pydantic import BaseModel, ConfigDict
 import requests
 from commitments import POLICY, consolidate_reviewed
@@ -29,7 +30,16 @@ Explain the decision in one short sentence. Do not provide hidden reasoning.""" 
 PROMPT += """
 Compare requested tasks across the batch. For split parts of one continuous
 commitment, return the identical complete task and full sentence for every
-requested task index. Keep one decision per requested field. Never drop a part."""
+requested task index. Items with empty fields are context only for field decisions.
+Also compare ALL items, including unflagged cards, against the full transcript.
+Return links for duplicate descriptions and for explicit replacements of the
+same obligation. Use duplicate for paraphrases, reassigned for an accepted change
+of owner, superseded for an explicit correction replacing an earlier version.
+For each link put the active, most complete card in keep and the redundant or
+outdated card in other. Cite one exact contiguous passage covering both cards
+and any takeover or correction. Never link a handoff to its subsequent delivery,
+separate occurrences, complementary actions or a cancellation without a successor.
+Do not guess. Return an empty links array when no links are established."""
 
 
 class Decision(BaseModel):
@@ -42,10 +52,45 @@ class Decision(BaseModel):
     reason: str
 
 
+class Link(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    keep: int
+    other: int
+    kind: Literal["duplicate", "reassigned", "superseded"]
+    quote: str
+    reason: str
+
+
 class Batch(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     decisions: list[Decision]
+    links: list[Link]
 
+
+def validated_links(rows, original, cards, transcript):
+    """Translate original indices after compound consolidation, without guessing."""
+    positions = {}
+    for i, card in enumerate(cards):
+        positions[id(card)] = i
+        for source in card.get("merged_from", []):
+            positions[id(source)] = i
+    links = {}
+    for row in rows:
+        try:
+            link = Link.model_validate(row)
+        except ValueError:
+            continue
+        ids = (link.keep, link.other)
+        if not all(0 <= j < len(original) for j in ids) or not link.reason.strip():
+            continue
+        members = [original[j] for j in ids]
+        keep, other = (positions[id(c)] for c in members)
+        if keep == other or not covers_cards(link.quote, members, transcript):
+            continue
+        pair = tuple(sorted((keep, other)))
+        # Reject ambiguous recommendations for a pair.
+        links[pair] = None if pair in links else dict(keep=keep, other=other, kind=link.kind)
+    return [link for link in links.values() if link]
 
 
 def checked(d, transcript, source_quote, normalized):
@@ -77,8 +122,7 @@ def review_flags(result, transcript, model, key, mandatory, request, source_quot
         action["predictions"] = {}
         action["required_fields"] = fields.copy()
         action["needs_review"] = mandatory or bool(fields)
-        if not fields:
-            continue
+        # Sol sees every card, without scores or the competing extractor votes.
         context = {"task": action["task"], "evidence": action["evidence"]}
         for field in ("owner", "deadline", "recipient"):
             if field not in fields and action.get(field):
@@ -95,7 +139,7 @@ def review_flags(result, transcript, model, key, mandatory, request, source_quot
         raw = request(json.dumps({"transcript": transcript, "items": jobs}), model, key,
                       instructions=PROMPT, schema=Batch, name="field_review")
         data = json.loads(raw)
-        if (not isinstance(data, dict) or set(data) != {"decisions"}
+        if (not isinstance(data, dict) or set(data) - {"decisions", "links"}
                 or not isinstance(data.get("decisions"), list)):
             return result
     except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
@@ -128,4 +172,6 @@ def review_flags(result, transcript, model, key, mandatory, request, source_quot
         action["needs_review"] = mandatory or bool(action["required_fields"])
     original = result["actions"]
     result["actions"] = consolidate_reviewed(original, transcript)
+    if isinstance(data.get("links"), list):
+        info["links"] = validated_links(data["links"], original, result["actions"], transcript)
     return result

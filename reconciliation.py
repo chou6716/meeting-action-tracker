@@ -37,12 +37,13 @@ def covers_cards(quote, members, transcript):
     return all(any(source in key or key in source for source in sources(c)) for c in members)
 
 
-def combine(cards, *, preferred=None):
+def combine(cards, *, preferred=None, replacement=False):
     """Keep the displayed values and votes together and preserve all original cards."""
     primary = preferred if preferred is not None else min(cards, key=lambda c: (-len(c.get("predictions", {})), len(c["task"])))
     merged = deepcopy(primary)
     # Duplicate selection cannot replace a reviewed field with an extractor value.
-    for field in ("task", "owner", "deadline"):
+    # An explicitly superseded card contributes history, never its stale values.
+    for field in (() if replacement else ("task", "owner", "deadline")):
         source = next((c for c in [primary, *cards] if field in c.get("predictions", {})), None)
         if source is None:
             continue
