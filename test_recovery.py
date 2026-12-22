@@ -28,10 +28,14 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return response.get_json()
 
-    def test_nine_valid_one_bad_deadline(self):
+    @patch("matching.embed_tasks", side_effect=lambda texts, key: {
+        t: [int(t == other) for other in texts] for t in texts
+    })
+    def test_nine_valid_one_bad_deadline(self, embed):
         items = [self.action(task=f"Send memo {i}") for i in range(10)]
         items[4]["deadline"] = "Friday"
         result = self.extract(items, items)
+        embed.assert_called_once()
         self.assertEqual(len(result["actions"]), 10)
         manual, = [a for a in result["actions"] if a.get("needs_review")]
         self.assertEqual(manual["task"], "Send memo 4")

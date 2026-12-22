@@ -8,7 +8,7 @@ Paste notes → extract commitments → inspect the evidence → edit or remove 
 
 ## Walkthrough
 
-Build on the learner’s data science experience by following one labeled example through the application. At the first model call, step through request construction, model response, validation, and display. Change how the extractor handles a missing owner and verify the result with an eval. Later, implement the reviewer handoff and exercise its retry path.
+Follow one labeled example through the application. At the first model call, step through request construction, model response, validation, and display. Change how the extractor handles a missing owner and verify the result with an eval. Later, implement the reviewer handoff and exercise its retry path.
 
 Each lesson starts with a short example we work through together. You then complete a related task independently and explain how you checked it. Use a GitHub issue, branch, and pull request for each increment. The first local release is complete after lesson 4.
 
@@ -57,7 +57,7 @@ flowchart TD
     R --> Y{Unique exact match?}
     Y -->|Yes| F[Field agreement]
     Y -->|No| E[Embedding similarity]
-    E -->|At least 0.85| W[Optional weighted check at least 0.80]
+    E -->|At least 0.85| W[Weighted check at least 0.80]
     W -->|Unique eligible pair| F
     W -->|Rejected or ambiguous| Q
     E -->|Unmatched| Q[Collect flagged fields]
@@ -72,11 +72,17 @@ flowchart TD
     H --> D
     D --> C{At least two cards?}
     C -->|No| O[Organizer reviews and resolves tasks]
-    C -->|Yes| L{Word-set Jaccard at least 0.85?}
-    L -->|No| O
-    L -->|Yes| Z[Flag pair and check metadata and shared evidence]
-    Z -->|Supported merge| K[Combine cards and preserve sources]
-    Z -->|Conflicting or ambiguous| B2[Keep cards and require review]
+    C -->|Yes| L{Safe exact duplicate?}
+    L -->|Yes| K[Combine cards and preserve sources]
+    L -->|No| M{Compatible metadata?}
+    M -->|No| O
+    M -->|Yes| N2{Duplicate cosine at least 0.75?}
+    N2 -->|No| O
+    N2 -->|Yes| U[Luna reviews candidates]
+    U -->|Distinct| O
+    U -->|Validated merge| K
+    U -->|Uncertain or unavailable| B2[Keep cards and require review]
+    N2 -->|Embedding failure| B2
     K --> O
     B2 --> O
 ```
@@ -87,13 +93,17 @@ The reviewer gets the original transcript and flagged items. It can change only 
 
 ### Option B experiment
 
-The app offers an experimental weighted check alongside the embedding-only baseline. Both modes use the 0.85 cosine floor and final duplicate check. Exact pairs still bypass embeddings. The weighted mode additionally requires a score of at least 0.80 before checking uniqueness. Task similarity has weight 50, owner 20, deadline 15 and recipient 15. Known metadata contributes one for agreement or zero for disagreement. Omit a field if either prediction is unknown and divide by the sum of available weights. Recipient is matching metadata only. All unmatched records still reach the existing reviewer or manual fallback. See [paired results](evals/WEIGHTED.md).
+The app defaults to weighted matching alongside the embedding-only baseline. Both modes use the 0.85 cosine floor and final duplicate check. Exact pairs still bypass embeddings. The weighted mode additionally requires a score of at least 0.80 before checking uniqueness. Task similarity has weight 50, owner 20, deadline 15 and recipient 15. Known metadata contributes one for agreement or zero for disagreement. Omit a field if either prediction is unknown and divide by the sum of available weights. Recipient is matching metadata only. All unmatched records still reach the existing reviewer or manual fallback. See [paired results](evals/WEIGHTED.md).
 
-### Local duplicate check
+### Local Jaccard alternative
 
 After field review, compare each pair of normalized task descriptions. Remove matching owner prefixes and date suffixes, case-fold and tokenize into sets of unique words. Jaccard similarity is the intersection size divided by the union size. Empty sets score zero. Flag pairs scoring at least 0.85 before rounding. The earlier embedding and weighted matching thresholds remain unchanged.
 
 Merge groups only if every pair qualifies, all share a verified source, owners are known and equal, deadlines agree and recipient metadata is compatible. Different numbers or common negations and unresolved task or owner checks block automatic merging. Preserve both original cards, mandatory confirmation and pending deadline checks. Conflicting candidates stay visible for human review. See [offline comparison](evals/JACCARD.md).
+
+### Default duplicate screening
+
+After field review, safe exact duplicates can merge locally. Other candidates need a known matching owner, equal deadlines (including two unknowns) and no conflicting known recipients. Embed these pairs in one batch. A score of at least 0.75 qualifies a pair for conditional Luna review. Shared evidence or dates alone cannot trigger it. Python validates group membership, metadata and verbatim supporting quotes. Preserve pending fields and mandatory confirmation. See [the paired comparison](evals/LUNA.md).
 
 ### Routing checkpoint
 

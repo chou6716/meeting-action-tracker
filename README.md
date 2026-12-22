@@ -2,7 +2,7 @@
 
 Turn meeting notes into editable tasks and unresolved questions. Compare two model outputs, inspect the original quotes and copy only the tasks you mark **Resolved**.
 
-[Setup and tests](RUN.md) · [Current architecture](PROJECT.md#current-system-design) · [Evaluation results](evals/RESULTS.md) · [Resume development](PROGRESS.md)
+[Setup and tests](RUN.md) · [Current architecture](PROJECT.md#current-system-design) · [Evaluation results](evals/LUNA.md) · [Resume development](PROGRESS.md)
 
 ## Try it
 
@@ -10,6 +10,6 @@ Open `index.html` for the offline examples. For custom notes, start the [local F
 
 ## How it works
 
-NLTK standardizes spacing and quotation marks once for both extractors. Two parallel requests produce structured drafts. The app restores the original wording of verified passages. Python matches unique normalized task descriptions, then compares the rest using embeddings. A conditional reviewer proposes values for flagged fields. After field review, local Jaccard similarity flags pairs scoring at least 85%. Compatible duplicates are combined with their source cards preserved. Click (predicted) to see the original votes and quoted passages. Unresolved fields require manual confirmation before resolution.
+NLTK standardizes spacing and quotation marks once for both extractors. Two parallel requests produce structured drafts. The app restores the original wording of verified passages. Python matches unique normalized task descriptions, then compares the rest using embeddings. A conditional reviewer proposes values for flagged fields. After field review, safe exact duplicates merge locally. Other compatible pairs need at least 0.75 cosine similarity to reach GPT-6 Luna. Python checks each proposed merge against the source. Compatible duplicates are combined with their source cards preserved. Click (predicted) to see the original votes and quoted passages. Unresolved fields require manual confirmation before resolution.
 
 **Known limitation** — Both models can agree on an incorrect owner. In the development replay, removing field evidence checks reduced flags from 14 to 3 out of 18 fields and left one incorrect assignment unflagged. Check the quoted notes before resolving a task. Reviews live in the browser and edits are lost on reload.

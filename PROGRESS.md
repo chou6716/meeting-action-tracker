@@ -32,6 +32,10 @@ Option B was tested in the local Engineering Lab with the 0.80 embedding floor, 
 
 The working app uses NLTK before both extractors and a cosine floor of 0.85. Weighting stays at 0.80 and field agreement at 75%. See [the comparison](evals/NORMALIZATION.md). The stricter threshold did not improve task precision. Investigate duplicate wording and rejected evidence. The [default routing](PROJECT.md#action-routing) sends every extracted action into matching and carries validation issues forward for later review. The [paired trial](evals/ROUTING_TRIAL.md) reduced requested reviewer fields from 74 to 68 with no improvement in final task quality or human review counts.
 
-## Local duplicate detection
+## Duplicate screening
 
-The app uses local Jaccard at 0.85 after conditional field review. Keep this baseline fixed when testing new meetings. The [offline comparison](evals/JACCARD.md) found four incorrect merges at 0.80 and none at 0.85, with 18 confirmation requests at both cutoffs. Measure false merges and review effort separately on fresh examples.
+The live UI defaults to mandatory cosine screening at 0.75 before conditional Luna review of compatible non-exact pairs. Local Jaccard 0.85 remains available. The [42-meeting comparison](evals/LUNA.md) used fixed upstream predictions and fresh duplicate-stage requests. The holdout remains reserved.
+
+## Next lesson
+
+Trace one meeting through matching, field review and duplicate screening. Show which checks passed, which calls were skipped and what needs human confirmation. Keep transcripts and credentials out of diagnostic logs.

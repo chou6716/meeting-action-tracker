@@ -20,7 +20,7 @@ from evals.routing import AGREEMENT_THRESHOLD
 
 # Standard USD per million input, cached input and output tokens.
 # https://developers.openai.com/api/docs/models/{model}
-RATES = {"gpt-4.1-mini": (0.40, 0.10, 1.60), "gpt-4.1": (2, 0.50, 8),
+RATES = {"gpt-6-luna": (0.10, 0.01, 0.50), "gpt-4.1-mini": (0.40, 0.10, 1.60), "gpt-4.1": (2, 0.50, 8),
          reviewer.SOL: (2, 0.10, 10), "text-embedding-3-small": (0.02, 0, 0)}
 
 
@@ -38,6 +38,9 @@ def measure(model, usage):
         details = usage.get("input_tokens_details") or {}
         writes = details.get("cache_write_tokens_details") or {}
         total += 0.50 * writes.get("ttl_30m_tokens", 0) + 3 * writes.get("ttl_12h_tokens", 0)
+    if model == "gpt-6-luna":
+        writes = (usage.get("input_tokens_details") or {}).get("cache_write_tokens_details") or {}
+        total += 0.025 * sum(writes.values())
     return total / 1_000_000
 
 
@@ -91,7 +94,7 @@ def run_case(client, case, repetition, review_model=None, weighted=False):
           patch.object(app, "extract", trace_extract), patch.object(app, "extract_pair", capture)):
         response = client.post("/extract", json={
             "model": app.MODELS[0], "second_model": app.MODELS[1],
-            "transcript": case["transcript"], "mandatory_review": False, "review_model": review_model, "weighted_matching": weighted})
+            "transcript": case["transcript"], "hybrid_model": None, "mandatory_review": False, "review_model": review_model, "weighted_matching": weighted})
     return {"case": case["id"], "repeat": repetition, "status": response.status_code,
             "seconds": round(perf_counter() - start, 3), "calls": calls,
             "baseline": baseline, "validation_failures": failures, "output": response.get_json()}

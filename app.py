@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, PrivateAttr, ValidationError
 from normalization import prepare, QUOTE_MARKS
 from orchestration import extract_pair
 import reviewer
+import hybrid
+import dedup
 from jaccard import reconcile
 
 ROOT = Path(__file__).resolve().parent
@@ -215,6 +217,9 @@ def review_notes():
     review_model = data.get("review_model")
     if review_model not in (None, reviewer.SOL, *MODELS):
         return jsonify(error="Choose an available reviewer."), 400
+    duplicate_model = data.get("hybrid_model", dedup.MODEL)
+    if duplicate_model not in (None, reviewer.SOL, dedup.MODEL):
+        return jsonify(error="Choose an available semantic duplicate reviewer."), 400
     second_model = data.get("second_model")
     if second_model not in MODELS:
         return jsonify(error="Choose an available second extractor."), 400
@@ -233,6 +238,8 @@ def review_notes():
         reviewed = reviewer.review_flags(
             result, transcript, review_model, key, data.get("mandatory_review", False),
             structured_request, source_quote, transcript.translate(QUOTE_MARKS))
+        if duplicate_model:
+            return jsonify(hybrid.reconcile(reviewed, transcript, key, structured_request, duplicate_model))
         return jsonify(reconcile(reviewed))
     except requests.HTTPError as error:
         return jsonify(error=f"OpenAI returned HTTP {error.response.status_code}. Check model access, API key and quota."), 502

@@ -71,4 +71,8 @@ The paid command `python evals/paired.py --live --normalization --suite expanded
 
 ## Duplicate checking
 
-The app runs local Jaccard deduplication at 0.85 without an extra API request. Run `python -m unittest -v test_jaccard` to verify the inclusive boundary and merge checks. Run `python evals/paired.py --replay runs/paired-EXAMPLE` to apply Jaccard to saved development predictions.
+Engineering Lab defaults to weighted matching, conditional Sol field review and Luna duplicate review. Select the local Jaccard 0.85 option to avoid duplicate-stage API calls. Live Luna mode can add one embedding batch and one model request per meeting. Set the API key only on the server.
+
+For the same configuration on POST `/extract`, set `weighted_matching` to true, `review_model` to `gpt-6.2-sol` and `hybrid_model` to `gpt-6-luna` (default when omitted). A null `hybrid_model` selects Jaccard. The older paired and repeat scripts explicitly select local mode for historical comparisons.
+
+Run `python -m unittest discover -v` and `python evals/routing.py` offline. The [development comparison](evals/LUNA.md) explains the evaluation protocol.

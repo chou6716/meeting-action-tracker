@@ -68,7 +68,7 @@ def compare(case, weighted_trial=False, normalization_trial=False, routing_trial
               patch.object(app, "reconcile", lambda result: result),
               app.app.test_client() as client):
             response = client.post("/extract", json=dict(transcript=case["transcript"],
-                weighted_matching=weighted, model=app.MODELS[0], second_model=app.MODELS[1], review_model=reviewer.SOL))
+                hybrid_model=None, weighted_matching=weighted, model=app.MODELS[0], second_model=app.MODELS[1], review_model=reviewer.SOL))
         output = response.get_json()
         label = "weighted" if weighted else f"{threshold:.2f}"
         if normalization_trial:
