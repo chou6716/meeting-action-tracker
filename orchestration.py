@@ -96,6 +96,7 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=Fal
         groups.append(((action,), {"method": "unmatched", "similarity": None}))
     groups.extend(((action,), {"method": "unmatched", "similarity": None}) for j, action in enumerate(remaining) if j not in used)
 
+    first_ids = {id(item) for item in first}
     actions = []
     for group, match_info in groups:
         issues = list(dict.fromkeys(reason for item in group for reason in item._issues))
@@ -112,6 +113,8 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=Fal
         if issues:
             draft["validation_errors"] = issues
             draft["needs_review"] = True
+        if len(group) == 1:
+            draft["source_extractor"] = 0 if id(group[0]) in first_ids else 1
         draft["match"] = match_info
         draft["agreement"] = {}
         draft["evidence"] = list(dict.fromkeys(quote for item in group for quote in item.evidence))

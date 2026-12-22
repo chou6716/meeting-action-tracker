@@ -4,7 +4,9 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 
 ## Current checkpoint
 
-Extended Sol + Luna is the selected architecture. The earlier [compound-policy hybrid](https://github.com/chou6716/meeting-action-tracker/tree/85857ee5d592f7e5da968f4dce3e68c6ed7acea8) remains available for comparison. Read the [paired stress test](evals/CROSS_CARD_STRESS.md) before comparing results. Both versions reproduced their 48 meeting outputs and 12 controlled reviewer outputs during offline verification with saved responses. Raw responses stay local.
+[D3B with a five-round cap](evals/D3B.md) is the selected architecture. Review the budget owner and duplicate regressions before further tuning. The integrated route reproduced all 48 development results offline using saved provider responses.
+
+Extended Sol + Luna was the previous architecture. The earlier [compound-policy hybrid](https://github.com/chou6716/meeting-action-tracker/tree/85857ee5d592f7e5da968f4dce3e68c6ed7acea8) remains available for comparison. Read the [paired stress test](evals/CROSS_CARD_STRESS.md) before comparing results. Both versions reproduced their 48 meeting outputs and 12 controlled reviewer outputs during offline verification with saved responses. Raw responses stay local.
 
 In one unresolved case, Bea's two descriptions of checking the figures scored 0.7322. Without a flag elsewhere, neither reviewer ran. The proposed shortcut for identical owner, deadline and evidence has not been implemented. Keep the 0.75 threshold unchanged pending evaluation.
 

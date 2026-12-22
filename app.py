@@ -13,6 +13,7 @@ from commitments import POLICY
 from deadline_cues import DEADLINE_POLICY, deadline_display
 from orchestration import extract_pair
 import reviewer
+from debate import debate
 from tracker_tracing import stage, workflow
 from evals.routing import AGREEMENT_THRESHOLD
 import hybrid
@@ -227,6 +228,9 @@ def review_notes():
     weighted = data.get("weighted_matching", False)
     if not isinstance(weighted, bool):
         return jsonify(error="Invalid matching mode."), 400
+    targeted = data.get("targeted_debate", weighted)
+    if not isinstance(targeted, bool):
+        return jsonify(error="Invalid debate setting."), 400
     review_model = data.get("review_model")
     if review_model not in (None, reviewer.SOL, *MODELS):
         return jsonify(error="Choose an available reviewer."), 400
@@ -251,6 +255,9 @@ def review_notes():
                 extractor = extractor_for(transcript)
             result = extract_pair(extractor, transcript, (data["model"], second_model), key,
                                   mandatory=mandatory, weighted=weighted)
+            if targeted:
+                debate(result, transcript, (data["model"], second_model), key,
+                       structured_request, source_quote)
             with stage("Field review", model=review_model, agreement_floor=AGREEMENT_THRESHOLD) as stats:
                 reviewed = reviewer.review_flags(
                     result, transcript, review_model, key, mandatory,

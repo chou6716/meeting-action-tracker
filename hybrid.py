@@ -67,6 +67,18 @@ def confirmed_replacement(group, members, transcript, recommendations):
     return kind == "superseded" and owner == old_owner
 
 
+def reviewer_card(card):
+    """Keep UI-only debate provenance out of Luna's benchmarked input."""
+    payload = card.copy()
+    payload.pop("source_extractor", None)
+    if "agreement" in payload:
+        payload["agreement"] = {
+            field: {k: v for k, v in vote.items() if k not in ("original", "debate_round")}
+            for field, vote in card["agreement"].items()
+        }
+    return payload
+
+
 def reconcile(result, transcript, key, request, model=dedup.MODEL):
     cards = result["actions"]
     info = result["deduplication"] = dict(method="hybrid", model=model, removed=0, flagged_groups=0,
@@ -156,7 +168,7 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
         payload = dict(transcript=transcript, candidate_pairs=pairs, compound_pairs=sorted(compounds),
                        replacement_pairs=sorted(tuple(sorted(ids)) for ids in replacements
                                                 if tuple(sorted(ids)) in pairs),
-                       cards=[dict(cards[i], id=i) for i in review_ids])
+                       cards=[dict(reviewer_card(cards[i]), id=i) for i in review_ids])
         try:
             raw = request(json.dumps(payload, ensure_ascii=False), model, key,
                           instructions=PROMPT, schema=Plan, name="semantic_duplicate_review")

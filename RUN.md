@@ -82,7 +82,7 @@ The paid command `python evals/paired.py --live --normalization --suite expanded
 
 ## Duplicate checking
 
-Engineering Lab defaults to weighted matching, conditional Sol field review and Luna duplicate review. Select the local Jaccard 0.85 option to avoid duplicate-stage API calls. Live Luna mode can add one embedding batch and one model request per meeting. Set the API key only on the server.
+Engineering Lab defaults to weighted matching with D3B, conditional Sol field review and Luna duplicate review. Weighted matching enables targeted debate unless the API caller sends `targeted_debate: false`. Embedding-only mode defaults to no debate. Debate uses the selected extractor models for up to five rounds of two requests each. Disabling Sol alone leaves debate enabled. Inspect Targeted debate spans for round number, disputed cards, remaining disputes and cumulative drops. See [benchmark and limitations](evals/D3B.md). Select the local Jaccard 0.85 option to avoid duplicate-stage API calls. Live Luna mode can add one embedding batch and one model request per meeting. Set the API key only on the server.
 
 For the same configuration on POST `/extract`, set `weighted_matching` to true, `review_model` to `gpt-6.2-sol` and `hybrid_model` to `gpt-6-luna` (default when omitted). A null `hybrid_model` selects Jaccard. The older paired and repeat scripts explicitly select local mode for historical comparisons.
 

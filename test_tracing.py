@@ -7,7 +7,7 @@ from unittest.mock import patch
 import app
 from test_extraction import provider
 
-SAMPLE = dict(model=app.MODELS[0], second_model=app.MODELS[1], weighted_matching=True,
+SAMPLE = dict(model=app.MODELS[0], second_model=app.MODELS[1], weighted_matching=True, targeted_debate=False,
               transcript="Tim: I'll send the memo to the client.")
 
 
