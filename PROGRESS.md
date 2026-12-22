@@ -46,6 +46,10 @@ The working app uses NLTK before both extractors and a cosine floor of 0.85. Wei
 
 The live UI sends possible compound actions directly to Luna. When field review runs, Sol compares all cards. Supported links can also reach Luna directly. Both reviewers receive the full transcript. Other compatible non-exact pairs require cosine similarity of at least 0.75. Local Jaccard 0.85 remains available. The [42-meeting comparison](evals/LUNA.md) used fixed upstream predictions and fresh duplicate-stage requests. The holdout remains reserved.
 
+## Review observability
+
+The Prepare results span counts final cards after consolidation. A card with multiple unresolved fields counts once. The four expected categories are mandatory_only, unresolved_only, duplicate_only and both. Specific reasons take precedence over mandatory review. In the five-card exercise the counts are 2, 1, 1 and 1. A separate unclassified count exposes unexplained reviews. Inspect invariant_passed and review_mismatches before relying on the totals. No routing policy changed.
+
 ## Next lesson
 
 Trace one meeting through matching, field review and duplicate screening. Show which checks passed, which calls were skipped and what needs human confirmation. Keep transcripts and credentials out of diagnostic logs.

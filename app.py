@@ -14,7 +14,7 @@ from deadline_cues import DEADLINE_POLICY, deadline_display
 from orchestration import extract_pair
 import reviewer
 from debate import debate
-from tracker_tracing import stage, workflow
+from tracker_tracing import record_review_metrics, stage, workflow
 from evals.routing import AGREEMENT_THRESHOLD
 import hybrid
 import dedup
@@ -276,8 +276,8 @@ def review_notes():
                              compound_candidates=len(check.get("compound_pairs", [])),
                              scored=len(scores), pair_scores=scores[:50], removed=check.get("removed", 0))
             with stage("Prepare results") as stats:
-                stats.update(cards=len(output["actions"]), questions=len(output.get("questions", [])),
-                             human_review=sum(a["needs_review"] for a in output["actions"]))
+                stats["questions"] = len(output.get("questions", []))
+                record_review_metrics(stats, output["actions"], mandatory)
                 for action in output["actions"]:
                     value = action.get("deadline")
                     prediction = action["predictions"].get("deadline")
