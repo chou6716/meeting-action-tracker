@@ -28,10 +28,30 @@ def sources(card):
     return {task_key(q) for q in quotes if len(q.split()) >= 3}
 
 
-def combine(cards):
+def covers_cards(quote, members, transcript):
+    """Require a contiguous source passage overlapping evidence for every card."""
+    q = quote.strip()
+    if len(q.split()) < 3 or q not in transcript:
+        return False
+    key = task_key(q)
+    return all(any(source in key or key in source for source in sources(c)) for c in members)
+
+
+def combine(cards, *, preferred=None):
     """Keep the displayed values and votes together and preserve all original cards."""
-    primary = min(cards, key=lambda c: (-len(c.get("predictions", {})), len(c["task"])))
+    primary = preferred if preferred is not None else min(cards, key=lambda c: (-len(c.get("predictions", {})), len(c["task"])))
     merged = deepcopy(primary)
+    # Duplicate selection cannot replace a reviewed field with an extractor value.
+    for field in ("task", "owner", "deadline"):
+        source = next((c for c in [primary, *cards] if field in c.get("predictions", {})), None)
+        if source is None:
+            continue
+        merged[field] = source[field]
+        merged.setdefault("predictions", {})[field] = deepcopy(source["predictions"][field])
+        if field in source.get("agreement", {}):
+            merged.setdefault("agreement", {})[field] = deepcopy(source["agreement"][field])
+        if field == "task" and "match" in source:
+            merged["match"] = deepcopy(source["match"])
     merged["merged_from"] = cards
     merged["evidence"] = list(dict.fromkeys(q for c in cards for q in c["evidence"]))
     merged["mandatory"] = any(c.get("mandatory") for c in cards)

@@ -44,6 +44,18 @@ class HybridTests(unittest.TestCase):
         self.assertEqual(len(item["merged_from"]), 2)
         self.assertTrue(item["mandatory"] and item["needs_review"])
 
+    def test_duplicate_choice_preserves_reviewed_fields(self):
+        cards = self.cards()
+        for i, field in enumerate(("task", "owner")):
+            cards[i]["predictions"][field] = dict(value=cards[i][field], evidence=[self.note])
+            cards[i]["agreement"][field] = dict(votes=[None, cards[i][field]])
+        request = Mock(return_value=self.answer())
+        item, = hybrid.reconcile(dict(actions=cards), self.note, "dummy", request)["actions"]
+        self.assertEqual(item["task"], cards[0]["task"])
+        self.assertEqual(set(item["predictions"]), {"task", "owner"})
+        self.assertEqual(item["agreement"]["task"], cards[0]["agreement"]["task"])
+        self.assertEqual(item["agreement"]["owner"], cards[1]["agreement"]["owner"])
+
     def test_bad_plan_and_outage_never_drop_cards(self):
         for answer in [self.answer(ids=[0,0]), self.answer(quote="Made up passage"),
                        self.answer(decision="review"), "{}", requests.Timeout()]:

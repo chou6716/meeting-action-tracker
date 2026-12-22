@@ -80,6 +80,11 @@ class RoutingTrialTests(unittest.TestCase):
     @patch("requests.post", side_effect=provider)
     def test_paired_runner_reuses_identical_requests(self, post):
         rows = compare({"transcript": self.notes}, routing_trial=True)
-        self.assertEqual(post.call_count, 3)
+        # Both mock extractors missed Thursday. One Sol request is shared across arms.
+        self.assertEqual(post.call_count, 4)
+        jobs = [call.kwargs["json"] for call in post.call_args_list
+                if call.kwargs["json"]["model"] == SOL]
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(json.loads(jobs[0]["input"])["items"][0]["fields"], ["deadline"])
         self.assertEqual(rows["baseline"]["after"], rows["proposed"]["after"])
         self.assertEqual(rows["proposed"]["counts"], dict(inputs=2, issues=0))

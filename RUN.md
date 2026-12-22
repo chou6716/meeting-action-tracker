@@ -65,7 +65,7 @@ Run `python -m unittest discover -v` and `python evals/routing.py` offline. For 
 
 ## Normalization experiment
 
-Install the updated requirements. NLTK needs no corpus downloads. For the optional offline comparison, install spaCy in your virtual environment with `python -m pip install "spacy>=3.8,<4"` and run `python evals/tokenizers.py`.
+Install the updated requirements. NLTK needs no corpus downloads. Deadline detection uses Python regex. The Deadline cue detection span reports regex or none. Run `python evals/deadlines.py` to check the timing cues.
 
 The paid command `python evals/paired.py --live --normalization --suite expanded --repeats 3` compares original noisy inputs and NLTK at both thresholds. Run `python evals/paired.py --replay runs/paired-EXAMPLE` with the saved folder for offline counts. Review task identity manually against the reference actions. The possible-duplicate flag alone does not measure duplicate rate.
 
@@ -76,3 +76,13 @@ Engineering Lab defaults to weighted matching, conditional Sol field review and 
 For the same configuration on POST `/extract`, set `weighted_matching` to true, `review_model` to `gpt-6.2-sol` and `hybrid_model` to `gpt-6-luna` (default when omitted). A null `hybrid_model` selects Jaccard. The older paired and repeat scripts explicitly select local mode for historical comparisons.
 
 Run `python -m unittest discover -v` and `python evals/routing.py` offline. The [development comparison](evals/LUNA.md) explains the evaluation protocol.
+
+## OpenAI Traces
+
+Start the app with `python app.py` in the project virtual environment. Set `OPENAI_API_KEY` in the server environment or in an ignored .env beside app.py. Each live extraction creates a Meeting Action Tracker trace in the key's project. Select the dashboard link under the result and look for the displayed trace ID in [OpenAI Traces](https://platform.openai.com/traces). The SDK exports completed spans in batches. A trace ID indicates local creation and does not guarantee delivery.
+
+Expand Parallel extraction to compare Extractor A and Extractor B. Inspect Match tasks and compare fields for the 0.85 matching threshold. The matching span also records numeric field agreement, completeness, the weighted score when available and a deadline cue flag for up to 50 cards. Duplicate screening reports up to 50 scored pairs as zero-based card indices and cosine scores. Its 0.75 threshold applies only to the hybrid duplicate check. The compound_candidates count shows pairs sent directly for continuous-commitment review without cosine scoring. Prepare results shows how many cards still need confirmation.
+
+Only selected metadata is recorded in these custom spans. Keep transcript text, quotes, prompts, response content, exceptions and keys out of trace attributes. Live extraction still sends input to the configured models and incurs normal model costs. Set the environment variable `OPENAI_AGENTS_DISABLE_TRACING=1` before launching to disable export.
+
+Sample mode uses no server. Imported Flask instances, including offline tests and evaluation scripts, have tracing off unless configured with `TRACKER_TRACING=True`. Run `python -m unittest -v test_tracing` for an offline check of span nesting and content exclusion.

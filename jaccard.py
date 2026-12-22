@@ -58,12 +58,18 @@ def reconcile(result, *, threshold=None):
     threshold = THRESHOLD if threshold is None else threshold
     cards = result["actions"]
     tokens = [words(identity(c)[0]) for c in cards]
+    return reconcile_scored(result, threshold, lambda i, j: jaccard(tokens[i], tokens[j]), method="jaccard")
+
+
+def reconcile_scored(result, threshold, similarity, *, method):
+    """Use the same merge safeguards for local scores and benchmark alternatives."""
+    cards = result["actions"]
     pairs = []
     candidates = [set() for _ in cards]
     eligible = [set() for _ in cards]
     warnings = {}
     for i, j in combinations(range(len(cards)), 2):
-        score = jaccard(tokens[i], tokens[j])
+        score = similarity(i, j)
         if score < threshold:
             continue
         reason = blocked([cards[i], cards[j]])
@@ -87,12 +93,12 @@ def reconcile(result, *, threshold=None):
                 reason = "Not every pair in this group qualifies."
             if reason:
                 for k in indices:
-                    warnings[k] = (max(jaccard(tokens[k], tokens[j]) for j in eligible[k]), reason)
+                    warnings[k] = (max(similarity(k, j) for j in eligible[k]), reason)
             else:
                 merged = combine(members)
                 if len({c.get("recipient") for c in members}) > 1:
                     merged["recipient"] = None
-                merged["merge_score"] = min(jaccard(tokens[a], tokens[b]) for a, b in combinations(indices, 2))
+                merged["merge_score"] = min(similarity(a, b) for a, b in combinations(indices, 2))
                 # An eligible merge must not erase a conflict with another card.
                 warning = max((warnings[k] for k in indices if k in warnings), default=None)
                 if warning:
@@ -107,6 +113,6 @@ def reconcile(result, *, threshold=None):
 
     result["actions"] = [output[k] for k in sorted(output)]
     flagged = sum(any(i in warnings for i in group) for group in components(candidates))
-    result["deduplication"] = dict(method="jaccard", threshold=threshold, pairs=pairs,
+    result["deduplication"] = dict(method=method, threshold=threshold, pairs=pairs,
                                    removed=len(cards)-len(output), flagged_groups=flagged)
     return result

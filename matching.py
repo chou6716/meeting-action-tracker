@@ -4,6 +4,8 @@ from math import isfinite, sqrt
 
 import requests
 
+from tracker_tracing import stage
+
 EMBEDDING_MODEL = "text-embedding-3-small"
 SIMILARITY_THRESHOLD = 0.85
 WEIGHTED_THRESHOLD = 0.80
@@ -40,6 +42,11 @@ def cosine_similarity(first, second):
 
 
 def embed_tasks(texts, key):
+    with stage("Task embeddings", model=EMBEDDING_MODEL, texts=len(texts)):
+        return _embed_tasks(texts, key)
+
+
+def _embed_tasks(texts, key):
     response = requests.post(
         "https://api.openai.com/v1/embeddings",
         headers={"Authorization": f"Bearer {key}"},

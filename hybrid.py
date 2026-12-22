@@ -1,23 +1,34 @@
 """Merge safe exact duplicates and screen compatible pairs before semantic review."""
 import json
 from itertools import combinations
+from typing import Literal
 
 import requests
 
+from commitments import POLICY, shared_sentence, joined_tasks
 import dedup
 import jaccard
 import matching
-from reconciliation import combine, identity, sources
+from reconciliation import combine, identity, covers_cards
 
 COSINE_FLOOR = 0.75
 ERRORS = (requests.RequestException, ValueError, TypeError, KeyError, AttributeError)
-PROMPT = dedup.PROMPT + """
+PROMPT = dedup.PROMPT + "\n" + POLICY + """
 Only group cards linked by candidate pairs. Every pair within a group must be a candidate.
-The first ID in a merge must be the existing card whose description is most faithful to
-the source. Do not infer recipients from questions. A draft and its final version, or
-review and approval, are different even with the same author and deadline.
+For complementary parts of a continuous commitment use combine with IDs in source
+order, citing the full sentence. This requires a compound_pairs link for every pair.
+For duplicate descriptions use merge with the most complete card first. Never merge
+away a complementary action. Do not infer recipients from questions.
 A merge quote can span contiguous turns when they explicitly restate one commitment.
 It must overlap evidence for every member. Use review if uncertain."""
+
+
+class Group(dedup.Group):
+    decision: Literal["merge", "combine", "review"]
+
+
+class Plan(dedup.Plan):
+    groups: list[Group]
 
 
 def compatible(cards):
@@ -28,11 +39,8 @@ def compatible(cards):
 
 
 def supported(group, members, transcript):
-    q = group.quote.strip()
-    if not group.reason.strip() or len(q.split()) < 3 or q not in transcript or not compatible(members):
-        return False
-    key = matching.task_key(q)
-    return all(any(source in key or key in source for source in sources(c)) for c in members)
+    return bool(group.reason.strip() and compatible(members)
+                and covers_cards(group.quote, members, transcript))
 
 
 def reconcile(result, transcript, key, request, model=dedup.MODEL):
@@ -43,11 +51,14 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
         return result
     keys = [identity(c) for c in cards]
     local, pending, candidates = set(), set(), []
+    compounds = set()
     info.update(scores=[], threshold=COSINE_FLOOR)
     for i, j in combinations(range(len(cards)), 2):
         members = [cards[i], cards[j]]
         if keys[i][0] and keys[i][0] == keys[j][0] and not jaccard.blocked(members):
             local.add((i, j))
+        elif shared_sentence(members, transcript):
+            compounds.add((i, j))
         elif compatible(members):
             candidates.append((i, j))
     if candidates:
@@ -68,8 +79,9 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
                     cards[k]["possible_duplicate"] = cards[k]["needs_review"] = True
             return result
 
+    info["compound_pairs"] = sorted(compounds)
     edges = [set() for _ in cards]
-    candidates = local | pending
+    candidates = local | pending | compounds
     for i, j in candidates:
         edges[i].add(j)
         edges[j].add(i)
@@ -82,13 +94,13 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
 
     def merge(ids, group=None):
         members = [cards[i] for i in ids]
-        merged = combine(members)
-        if group:
-            # Keep the selected description, its votes and predictions together.
-            for field in ("task", "owner", "deadline", "predictions", "agreement", "match"):
-                if field in members[0]:
-                    merged[field] = members[0][field]
-            merged["semantic_merge"] = dict(model=model, quote=group.quote, reason=group.reason)
+        merged = combine(members, preferred=members[0] if group else None)
+        if group and group.decision == "combine":
+            merged["task"] = joined_tasks(members)
+            merged["compound"] = dict(model=model, quote=group.quote, reason=group.reason)
+        elif group:
+            merged["semantic_merge"] = dict(model=model, quote=group.quote, reason=group.reason,
+                                            decision=group.decision)
         else:
             merged["merge_score"] = 1.0
         if len({c.get("recipient") for c in members}) > 1:
@@ -109,12 +121,12 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
     if review_ids:
         pairs = sorted((i,j) for i,j in candidates if i in review_ids and j in review_ids)
         info["pairs"] = pairs
-        payload = dict(transcript=transcript, candidate_pairs=pairs,
+        payload = dict(transcript=transcript, candidate_pairs=pairs, compound_pairs=sorted(compounds),
                        cards=[dict(cards[i], id=i) for i in review_ids])
         try:
             raw = request(json.dumps(payload, ensure_ascii=False), model, key,
-                          instructions=PROMPT, schema=dedup.Plan, name="semantic_duplicate_review")
-            plan = dedup.Plan.model_validate_json(raw)
+                          instructions=PROMPT, schema=Plan, name="semantic_duplicate_review")
+            plan = Plan.model_validate_json(raw)
             used = plan.distinct_ids + [i for g in plan.groups for i in g.ids]
             if sorted(used) != sorted(review_ids) or any(len(g.ids)<2 for g in plan.groups):
                 raise ValueError("Invalid card IDs")
@@ -124,7 +136,12 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
         else:
             info["status"] = "completed"
             for g in plan.groups:
-                if (g.decision == "merge" and all(p in candidates for p in combinations(sorted(g.ids), 2))
+                members = [cards[i] for i in g.ids]
+                if (g.decision == "combine" and g.reason.strip()
+                        and all(p in compounds for p in combinations(sorted(g.ids), 2))
+                        and g.quote.strip() == shared_sentence(members, transcript)):
+                    merge(g.ids, g)
+                elif (g.decision == "merge" and all(p in candidates for p in combinations(sorted(g.ids), 2))
                         and supported(g, [cards[i] for i in g.ids], transcript)):
                     merge(g.ids, g)
                 else:

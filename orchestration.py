@@ -1,6 +1,11 @@
 """Independent extraction and conservative field-level comparison."""
 
 from collections import Counter
+from contextvars import copy_context
+
+import matching
+from deadline_cues import has_deadline_cue
+from tracker_tracing import stage
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
@@ -109,6 +114,7 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=Fal
             draft["needs_review"] = True
         draft["match"] = match_info
         draft["agreement"] = {}
+        draft["evidence"] = list(dict.fromkeys(quote for item in group for quote in item.evidence))
         for field in fields:
             values = [getattr(item, field) for item in group]
             if len(group) == 2:
@@ -117,20 +123,25 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=Fal
                     confidence = 1.0
             else:
                 confidence = 0.5
-            review = bool(issues) or requires_human_review(confidence, mandatory=mandatory)
+            cue = (field == "deadline" and confidence is None
+                   and has_deadline_cue(transcript, draft["evidence"]))
+            review = bool(issues) or requires_human_review(
+                confidence, mandatory=mandatory, deadline_cue=cue)
             draft["agreement"][field] = {
                 "confidence": confidence,
+                "completeness": sum(v is not None for v in values) / 2,
+                **({"deadline_cue": cue} if field == "deadline" else {}),
                 "needs_review": review,
                 "votes": values,
                 "reason": "Unresolved validation issue" if issues else
                           "Unmatched task" if len(group) == 1 else
                           "Mandatory human confirmation" if mandatory else
-                          "Extractors disagree" if confidence < 1 else
-                          "Both extractors returned unknown" if values[0] is None else "Extractors agree",
+                          "Possible missed deadline" if cue else
+                          "Both extractors returned unknown" if confidence is None else
+                          "Extractors disagree" if confidence < 1 else "Extractors agree",
             }
-            if field != "task" and confidence < 1:
+            if field != "task" and confidence != 1:
                 draft[field] = None
-        draft["evidence"] = list(dict.fromkeys(quote for item in group for quote in item.evidence))
         actions.append(draft)
     questions = []
     for review in reviews:
@@ -142,7 +153,29 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=Fal
 
 
 def extract_pair(extract, transcript, models, key, mandatory=False, weighted=False):
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        futures = [executor.submit(extract, transcript, model, key) for model in models]
+    def worker(label, model):
+        with stage(label, model=model) as stats:
+            review = extract(transcript, model, key)
+            stats.update(actions=len(review.actions), invalid=sum(bool(a._issues) for a in review.actions))
+            return review
+
+    with stage("Parallel extraction"), ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(copy_context().run, worker, label, model)
+                   for label, model in zip(("Extractor A", "Extractor B"), models)]
         reviews = [future.result() for future in futures]
-    return compare_reviews(reviews, transcript, mandatory, key=key, weighted=weighted)
+    with stage("Match tasks and compare fields", cosine_floor=matching.SIMILARITY_THRESHOLD,
+               weighted_floor=WEIGHTED_THRESHOLD if weighted else None) as stats:
+        result = compare_reviews(reviews, transcript, mandatory, key=key, weighted=weighted)
+        matches = [a["match"] for a in result["actions"]]
+        # Numeric diagnostics only. Never export votes, evidence or task text.
+        stats["cards"] = [
+            {"weighted_score": a["match"].get("weighted_score"),
+             "fields": {name: {"agreement": vote["confidence"], "completeness": vote["completeness"]}
+                        for name, vote in a["agreement"].items()},
+             "deadline_cue": a["agreement"].get("deadline", {}).get("deadline_cue", False)}
+            for a in result["actions"][:50]
+        ]
+        stats.update(methods=dict(Counter(m["method"] for m in matches)),
+                     matched_cosines=[m["similarity"] for m in matches if m["similarity"] is not None][:50],
+                     embedding_fallback=bool(result["matching_warning"]))
+        return result

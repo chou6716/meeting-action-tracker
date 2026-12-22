@@ -38,9 +38,17 @@ Score the agent output before human edits. Check for missed or invented tasks, i
 
 In **Engineering Lab**, watch each node start, complete, or fail in real time. Select a completed node to inspect its output. Save events under `runs/<run-id>/trace.jsonl`. Each eval result identifies the case and run so you can move from a failed check to the step that introduced it. Use synthetic examples for shared GitHub reports.
 
+## Task granularity policy v2
+
+Keep a single continuous commitment from one owner on one card, including unrelated actions, audiences and objects. Preserve every action. Split different deadlines, different owners and independently expressed commitments. Deduplicate repeated wording separately.
+
+Both extractors and the reviewers share the policy in commitments.py. Sol can give split tasks the same complete description in one batch. Luna can join complementary cards supported by one coordinated sentence even below the duplicate similarity cutoff. This can increase reviewer calls. The ordinary duplicate cutoff remains 0.75. The organizer can inspect the source cards.
+
+The development suite now has 48 meetings and 59 expected commitments. Six references changed and six contrast cases were added. Score a compound task only when every required action is preserved. Earlier reports used the old references. Rescore before comparing across reference versions.
+
 ## Current system design
 
-The browser defaults to GPT-6.2 Sol for conditional review. Choose Off to run only the two extractors. API callers opt in through `review_model`. An extractor failure or invalid review question can still fail the meeting. Individual task errors are recoverable. In the current implementation, validation errors flag all fields on the affected card for Agent 3 when enabled.
+The browser defaults to GPT-6.2 Sol for conditional review. Choosing Off disables field review. Duplicate review has a separate setting. API callers opt in through `review_model`. An extractor failure or invalid review question can still fail the meeting. Individual task errors are recoverable. In the current implementation, validation errors flag all fields on the affected card for Agent 3 when enabled.
 
 ### Action routing
 
@@ -61,35 +69,41 @@ flowchart TD
     W -->|Unique eligible pair| F
     W -->|Rejected or ambiguous| Q
     E -->|Unmatched| Q[Collect flagged fields]
-    F -->|Below 75% or unresolved issue| Q
-    F -->|At least 75% and no issues| D[Draft]
-    Q -->|Enabled| S[Agent 3 reviews flagged fields]
-    S --> V{Validated determination?}
-    V -->|Yes| P[Mark field predicted]
+    F -->|Conflict, validation issue or missed deadline cue| Q
+    F -->|Accepted fields| D[Draft cards]
+    Q -->|Enabled| S[Sol reviews flagged fields]
+    T -. Full original transcript .-> S
+    S --> V[Validate field decisions]
+    V -->|Determined| P[Mark predicted and consolidate matching compound decisions]
     P --> D
     Q -->|Disabled| H[Require human confirmation]
-    V -->|No or unavailable| H
+    V -->|Unresolved fields| H
     H --> D
     D --> C{At least two cards?}
     C -->|No| O[Organizer reviews and resolves tasks]
     C -->|Yes| L{Safe exact duplicate?}
     L -->|Yes| K[Combine cards and preserve sources]
-    L -->|No| M{Compatible metadata?}
+    L -->|No| G2{One coordinated sentence with shared owner and timing?}
+    G2 -->|Yes| U
+    T -. Full original transcript .-> U
+    G2 -->|No| M{Compatible metadata?}
     M -->|No| O
     M -->|Yes| N2{Duplicate cosine at least 0.75?}
     N2 -->|No| O
     N2 -->|Yes| U[Luna reviews candidates]
     U -->|Distinct| O
-    U -->|Validated merge| K
+    U -->|Validated duplicate or compound| K
     U -->|Uncertain or unavailable| B2[Keep cards and require review]
     N2 -->|Embedding failure| B2
     K --> O
     B2 --> O
 ```
 
-NLTK prepares one shared input for both extractors. It standardizes typographic quotes and spacing while preserving speaker turns, case, dates and negation. Each verified quote, deadline and review passage maps back to its original wording. spaCy is an offline comparison only. See [normalization results](evals/NORMALIZATION.md).
+NLTK prepares one shared input for both extractors. It standardizes typographic quotes and spacing while preserving speaker turns, case, dates and negation. Each verified quote, deadline and review passage maps back to its original wording. When both deadlines are missing, scan verified task evidence with regex. A hit goes directly to the conditional field reviewer. On a miss, leave the deadline blank unless another review rule applies. NLTK still handles transcript normalization. See [normalization results](evals/NORMALIZATION.md).
 
-The reviewer gets the original transcript and flagged items. It can change only requested fields. The app verifies quotes and checks owner and deadline values against those quotes. A quote alone cannot prove a commitment. Reviewer judgments never count as independent votes. The organizer can expand a prediction, edit it, or remove the task. Unresolved fields require confirmation. The mandatory override requires confirmation on every card, even after successful predictions.
+ASAP and "as soon as possible" count as deadlines when they apply to a commitment. Show them as "ASAP (unknown referenced date)" and "As soon as possible (unknown referenced date)" on the card and in the copied list. Preserve relative windows verbatim. For a standalone window such as "within five business days", show "Within five business days (unknown referenced date)" on the card and in the copied list. Keep that clarification out of the evidence, model votes and stored deadline.
+
+The reviewer makes the final automated decision for each requested field. Sol receives the original transcript and flagged cards. Extractor votes and scores stay in the audit details. A validated decision can override both extractors and survives duplicate selection. Explicit event-relative timing can be determined without a calendar date. The app verifies quotes and checks owner and deadline values against those quotes. A quote alone cannot prove a commitment. Reviewer judgments never count as independent votes. The organizer can expand a prediction, edit it, or remove the task. Unresolved fields require confirmation. The mandatory override requires confirmation on every card, even after successful predictions.
 
 ### Option B experiment
 
@@ -103,17 +117,17 @@ Merge groups only if every pair qualifies, all share a verified source, owners a
 
 ### Default duplicate screening
 
-After field review, safe exact duplicates can merge locally. Other candidates need a known matching owner, equal deadlines (including two unknowns) and no conflicting known recipients. Embed these pairs in one batch. A score of at least 0.75 qualifies a pair for conditional Luna review. Shared evidence or dates alone cannot trigger it. Python validates group membership, metadata and verbatim supporting quotes. Preserve pending fields and mandatory confirmation. See [the paired comparison](evals/LUNA.md).
+After field review, safe exact duplicates can merge locally. Compound candidates go directly to the hybrid reviewer. Luna receives the full original transcript and candidate cards. Remaining candidates need a known matching owner, equal deadlines (including two unknowns) and no conflicting known recipients. Embed these pairs in one batch. A score of at least 0.75 qualifies a pair for conditional Luna review. Shared evidence or dates alone cannot trigger it. Python validates group membership, metadata and verbatim supporting quotes. Preserve pending fields and mandatory confirmation. See [the paired comparison](evals/LUNA.md).
 
 ### Routing checkpoint
 
-Calculate confidence independently for each matched task field: task description, owner, and deadline. Use the share of two independent extractor predictions that agree on the field value. Three independent extractors can also be compared within the three-agent limit. Match equivalent tasks before comparing fields, normalize equivalent dates and names, and count an explicit unknown value as a vote. A missing task or failed extraction requires review. An unresolved tie also requires human review.
+Calculate confidence independently for each matched task field: task description, owner, and deadline. Use the share of two independent extractor predictions that agree on the field value. Three independent extractors can also be compared within the three-agent limit. Match equivalent tasks before comparing fields, normalize equivalent dates and names, and report completeness separately from agreement. A missing task or failed extraction requires review. An unresolved tie also requires human review.
 
 Prioritize precision when matching task descriptions. Compare normalized exact matching against embedding similarity using labeled pairs in `evals/task_pairs.json`. Inspect false merges for differences in action, deliverable, or recipient during evaluation. Leave uncertain matches separate for human review. Measure precision, recall, false merges and missed matches before selecting a similarity threshold.
 
 Reserve unique normalized exact pairs first. Send those pairs directly to field agreement. Embed and compare the remaining tasks using OpenAI `text-embedding-3-small`. Among these remaining tasks, only unique one-to-one candidates with cosine similarity >= 0.85 merge. The task field receives 100% agreement for a semantic match, regardless of its similarity score. Owner and deadline votes are compared separately. Run `python evals/matching.py` for the seven development pairs. The earlier 0.80 run found 3 true matches and 1 false match (final versus draft budget), giving 75% precision and 100% recall on this small sample.
 
-Flag a field when agreement is below 75% or mandatory review is enabled. Two unknown votes count as agreement and leave the field blank. Unanimous errors can pass. Unmatched tasks are flagged.
+Flag a field when agreement is below 75% or mandatory review is enabled. Two unknown votes produce N/A agreement and zero completeness. For a matched task with two missing deadlines, verify a possible omission only when a timing cue appears in the verified evidence or immediately after a unique excerpt. A cue never populates a deadline. Unresolved flagged dates need confirmation. Unanimous errors can pass. Unmatched tasks are flagged.
 
 Run `python evals/routing.py` to check agreement and mandatory review.
 

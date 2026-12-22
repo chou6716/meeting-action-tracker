@@ -43,6 +43,44 @@ class ReviewerTests(unittest.TestCase):
         self.assertFalse(action["needs_review"])
         self.assertEqual(action["task"], "Send it")
 
+    def test_review_can_override_both_extractors(self):
+        self.notes += "\nAva: I'll take over sending it instead.\nOmar: Agreed."
+        result = self.run_review([self.decision(value="Ava",
+            evidence=["Ava: I'll take over sending it instead.", "Omar: Agreed."],
+            reason="Ava took over.")])
+        self.assertEqual(result["owner"], "Ava")
+        self.assertEqual(result["agreement"]["owner"]["votes"], ["Nina", "Omar"])
+        self.assertFalse(result["needs_review"])
+
+    def test_review_overrides_unanimous_flagged_field(self):
+        result = self.run_review([self.decision()], same=True, invalid=True)
+        self.assertEqual(result["agreement"]["owner"]["votes"], ["Nina", "Nina"])
+        self.assertEqual(result["owner"], "Omar")
+        self.assertEqual(result["required_fields"], ["task", "deadline"])
+
+    def test_event_deadline_without_vote_hints(self):
+        text = "Tim: I'll send the memo after the acquisition closes."
+        due = "after the acquisition closes"
+        def extract(notes, model, key):
+            action = app.Action(task="Send memo", owner="Tim", evidence=[text],
+                                deadline=due if model == app.MODELS[1] else None)
+            return app.Review(actions=[action], questions=[])
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "offline"}), patch(
+                "app.extract", extract), patch("app.structured_request") as request:
+            request.return_value = json.dumps(dict(decisions=[self.decision(
+                field="deadline", value=due, evidence=[text], reason="Explicit event.")]))
+            response = app.app.test_client().post("/extract", json=dict(model=app.MODELS[0],
+                second_model=app.MODELS[1], transcript=text, review_model=SOL))
+            payload = json.loads(request.call_args.args[0])
+            self.assertEqual(payload["transcript"], text)
+            job, = payload["items"]
+            self.assertEqual(job["fields"], ["deadline"])
+            self.assertEqual(job["context"], dict(task="Send memo", owner="Tim", evidence=[text]))
+            card, = response.json["actions"]
+            self.assertEqual(card["deadline"], due)
+            self.assertEqual(card["agreement"]["deadline"]["votes"], [None, due])
+            self.assertFalse(card["needs_review"])
+
     def test_mandatory(self):
         self.assertTrue(self.run_review([self.decision()], mandatory=True)["needs_review"])
         self.assertTrue(self.run_review([], mandatory=True, same=True)["needs_review"])

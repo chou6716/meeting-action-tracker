@@ -35,9 +35,10 @@ article details p{margin:8px 0}.required{color:#922b24;background:#fff2ec;paddin
 </select></label>
 <small>Hybrid mode embeds compatible pairs and sends candidates scoring at least 75% cosine similarity with the transcript for one paid semantic review. This is independent of field review.</small>
 <label><input id="mandatory-review" type="checkbox" style="width:auto;display:inline"> Require human confirmation</label>
-<p><small>Sample mode uses saved results. Live extraction sends the transcript to OpenAI twice and may request embeddings for task matching and duplicate screening. An enabled reviewer receives the notes and flagged tasks once if needed. API charges may apply.</small></p></details>
+<p><small>Sample mode uses saved results. Live extraction sends the transcript to OpenAI twice and may request embeddings for task matching and duplicate screening. An enabled reviewer receives the notes and flagged tasks once if needed. Live tracing records timing, routing and counts in OpenAI Traces. API charges may apply.</small></p></details>
 <button id="extract">Extract action items</button>
-<p id="feedback" role="status"></p></section>
+<p id="feedback" role="status"></p>
+<a id="trace-link" href="https://platform.openai.com/traces" target="_blank" rel="noopener noreferrer" hidden></a></section>
 <section><div class="toolbar head"><h2>Action items</h2><button id="copy" disabled>Copy resolved list</button></div>
 <div id="questions"></div><div id="tasks"></div><p id="count" role="status">Extract a sample meeting to review its action items.</p>
 <textarea id="manual" aria-label="Resolved list for manual copying" readonly hidden></textarea></section></main>
@@ -179,6 +180,7 @@ function syncReview(){
  mandatoryReview.disabled=!model.value;
  const current=active && active.transcript===notes.value.trim() && active.model===model.value
   && active.secondModel===secondModel.value && active.reviewer===reviewer.value && active.matchMode===matchMode.value && active.duplicateMode===duplicateMode.value && active.mandatoryReview===mandatoryReview.checked;
+ byId("trace-link").hidden=!current || !active?.traceId;
  tasks.hidden=!current;
  byId("questions").hidden=!current;
  byId("feedback").textContent=sample||model.value?"":"Select a model in Engineering Lab to extract custom notes.";
@@ -242,6 +244,10 @@ function addTask(item){
  function note(text){
   const line=document.createElement("p");line.textContent=text;panel.append(line);
  }
+ if(item.compound){
+  note("Combined actions by "+item.compound.model+". "+item.compound.reason);
+  note("Source passage: "+item.compound.quote);
+ }
  if(item.semantic_merge){
   note("Semantic merge by "+item.semantic_merge.model+". "+item.semantic_merge.reason);
   note("Source passage: "+item.semantic_merge.quote);
@@ -268,11 +274,14 @@ function addTask(item){
  }
  for(const [field,label] of Object.entries(fieldNames)){
   const assessment=item.agreement?.[field];
-  if(assessment) note(label+" · "+Math.round(assessment.confidence*100)+"% original agreement · "+
+  if(assessment) note(label+" | Original agreement "+
+   (assessment.confidence==null?"N/A":Math.round(assessment.confidence*100)+"%")+
+   (assessment.completeness==null?"":" | Completeness "+Math.round(assessment.completeness*100)+"%")+
+   (assessment.deadline_cue?" | Possible missed deadline":"")+" | "+
    assessment.votes.map((value,i)=>"Extractor "+(i+1)+": "+(value??"Unspecified")).join(" | "));
   const prediction=predicted[field];
   if(prediction){
-   note(label+" · "+item.reviewModel+" proposed "+prediction.value+". "+prediction.reason);
+   note(label+" · "+item.reviewModel+" determined "+prediction.value+". "+prediction.reason);
    const passage=document.createElement("blockquote");
    passage.textContent=prediction.evidence.join("\n");panel.append(passage);
   }
@@ -297,7 +306,8 @@ function addTask(item){
   confirmBox.onchange=()=>{if(!confirmBox.checked)resolve(false);show();};
  }
  function display(container,field,fallback){
-  container.append(item[field]?.trim()||fallback);
+  const value=field==="deadline" && item.deadline_display ? item.deadline_display : item[field];
+  container.append(value?.trim()||fallback);
   if(predicted[field]&&predicted[field].value===item[field]){
    const badge=document.createElement("button");
    badge.className="prediction";badge.textContent="(predicted)";
@@ -324,6 +334,7 @@ function addTask(item){
    fields.hidden=false; confirmBox.checked=false; resolve(false); show(); el(".edit").textContent="Save"; inputs[0].focus();
   }else{
    if(!inputs[0].value.trim()){inputs[0].focus();return;}
+   if(inputs[2].value.trim()!==item.deadline) delete item.deadline_display;
    [item.task,item.owner,item.deadline]=Array.from(inputs,i=>i.value.trim());
    confirmBox.checked=false;
    fields.hidden=true;el(".edit").textContent="Edit";show();updateCount();
@@ -366,7 +377,8 @@ byId("extract").onclick=async()=>{
    mandatoryReview.disabled=!model.value;
   }
  }
- active={transcript,model:model.value,secondModel:secondModel.value,reviewer:reviewer.value,matchMode:matchMode.value,duplicateMode:duplicateMode.value,mandatoryReview:mandatoryReview.checked};
+ if(result.trace_id) byId("trace-link").textContent="Open OpenAI Traces · "+result.trace_id;
+ active={traceId:result.trace_id,transcript,model:model.value,secondModel:secondModel.value,reviewer:reviewer.value,matchMode:matchMode.value,duplicateMode:duplicateMode.value,mandatoryReview:mandatoryReview.checked};
  discard(tasks);tasks.replaceChildren();byId("questions").replaceChildren();
  for(const q of result.questions){
   const box=document.createElement("div");box.className="question";

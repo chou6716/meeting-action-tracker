@@ -9,8 +9,12 @@ from dotenv import dotenv_values
 from flask import Flask, jsonify, request, send_file
 from pydantic import BaseModel, ConfigDict, PrivateAttr, ValidationError
 from normalization import prepare, QUOTE_MARKS
+from commitments import POLICY
+from deadline_cues import DEADLINE_POLICY, deadline_display
 from orchestration import extract_pair
 import reviewer
+from tracker_tracing import stage, workflow
+from evals.routing import AGREEMENT_THRESHOLD
 import hybrid
 import dedup
 from jaccard import reconcile
@@ -62,10 +66,15 @@ as recipient, or null if absent. Use null for unknown owners and deadlines. A sp
 necessarily its owner. Preserve deadlines verbatim. Quote exact supporting passages.
 For unresolved proposals, quote the passage and ask a focused review question.
 If a decision is explicitly needed, capture the decision task and keep the
-underlying question open. Return empty lists when appropriate."""
+underlying question open. Return empty lists when appropriate.""" + "\n" + DEADLINE_POLICY + "\n" + POLICY
 
 
 def structured_request(transcript, model, key, *, instructions, schema, name):
+    with stage(name, model=model) as stats:
+        return _structured_request(transcript, model, key, instructions, schema, name, stats)
+
+
+def _structured_request(transcript, model, key, instructions, schema, name, stats):
     response = requests.post(
         "https://api.openai.com/v1/responses",
         headers={"Authorization": f"Bearer {key}"},
@@ -85,6 +94,10 @@ def structured_request(transcript, model, key, *, instructions, schema, name):
     )
     response.raise_for_status()
     payload = response.json()
+    usage = payload.get("usage") or {}
+    for field in ("input_tokens", "output_tokens"):
+        if isinstance(usage.get(field), int):
+            stats[field] = usage[field]
     if payload.get("status") != "completed":
         raise ValueError("Incomplete response")
     for message in payload["output"]:
@@ -231,16 +244,42 @@ def review_notes():
     if not key:
         return jsonify(error="Add OPENAI_API_KEY to the local .env file, then retry."), 503
     try:
-        result = extract_pair(
-            extractor_for(transcript), transcript, (data["model"], second_model), key,
-            mandatory=data.get("mandatory_review", False), weighted=weighted,
-        )
-        reviewed = reviewer.review_flags(
-            result, transcript, review_model, key, data.get("mandatory_review", False),
-            structured_request, source_quote, transcript.translate(QUOTE_MARKS))
-        if duplicate_model:
-            return jsonify(hybrid.reconcile(reviewed, transcript, key, structured_request, duplicate_model))
-        return jsonify(reconcile(reviewed))
+        with workflow(key, enabled=app.config.get("TRACKER_TRACING", False),
+                      synthetic=app.config.get("SYNTHETIC_TRACE", False)) as trace_id:
+            mandatory = data.get("mandatory_review", False)
+            with stage("Normalize transcript"):
+                extractor = extractor_for(transcript)
+            result = extract_pair(extractor, transcript, (data["model"], second_model), key,
+                                  mandatory=mandatory, weighted=weighted)
+            with stage("Field review", model=review_model, agreement_floor=AGREEMENT_THRESHOLD) as stats:
+                reviewed = reviewer.review_flags(
+                    result, transcript, review_model, key, mandatory,
+                    structured_request, source_quote, transcript.translate(QUOTE_MARKS))
+                info = reviewed["reviewer"]
+                stats.update(status=info["status"], requested=info["requested"],
+                             predicted=sum(len(a["predictions"]) for a in reviewed["actions"]))
+            with stage("Duplicate screening", model=duplicate_model) as stats:
+                output = (hybrid.reconcile(reviewed, transcript, key, structured_request, duplicate_model)
+                          if duplicate_model else reconcile(reviewed))
+                check = output.get("deduplication", {})
+                scores = check.get("scores", [])
+                stats.update(method=check.get("method", "skipped"), status=check.get("status", "local"),
+                             threshold=check.get("threshold"), candidates=len(check.get("pairs", [])),
+                             compound_candidates=len(check.get("compound_pairs", [])),
+                             scored=len(scores), pair_scores=scores[:50], removed=check.get("removed", 0))
+            with stage("Prepare results") as stats:
+                stats.update(cards=len(output["actions"]), questions=len(output.get("questions", [])),
+                             human_review=sum(a["needs_review"] for a in output["actions"]))
+                for action in output["actions"]:
+                    value = action.get("deadline")
+                    prediction = action["predictions"].get("deadline")
+                    evidence = prediction["evidence"] if prediction else action.get("evidence", [])
+                    display = deadline_display(value, transcript, evidence)
+                    if display != value:
+                        action["deadline_display"] = display
+                if trace_id:
+                    output["trace_id"] = trace_id
+                return jsonify(output)
     except requests.HTTPError as error:
         return jsonify(error=f"OpenAI returned HTTP {error.response.status_code}. Check model access, API key and quota."), 502
     except (ValueError, KeyError, TypeError, AttributeError):
@@ -250,4 +289,5 @@ def review_notes():
 
 
 if __name__ == "__main__":
+    app.config["TRACKER_TRACING"] = True
     app.run(host="127.0.0.1", port=56118)

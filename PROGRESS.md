@@ -2,11 +2,17 @@
 
 The local web app and two-extractor workflow are implemented. Start with [setup](RUN.md), [the architecture](PROJECT.md#current-system-design) and [the comparison](evals/RESULTS.md). Earlier lessons in the project plan describe the build sequence. The current app always uses two extractors in live mode.
 
+## Current checkpoint
+
+Previous Hybrid with compound policy v2. Sol reviews requested fields and Luna checks potential duplicates and compound actions. See the [design](PROJECT.md#current-system-design).
+
 ## Decisions to preserve
 
+- Task granularity policy v2 keeps coordinated actions with the same owner and shared or absent deadline together. See PROJECT.md for the six revised and six new development examples. Preserve independent commitments and separate dates.
+
 - Exact pairs skip embeddings. Remaining pairs need unique matching and cosine similarity of at least 0.85. There is no verb dictionary.
-- The app verifies that quoted text exists in the transcript. It no longer checks whether that text supports each field. Agreement at or above 75% passes unless mandatory review is enabled. Two unknown votes count as agreement.
-- A semantic match counts as full task agreement. This assumption and unanimous ownership errors remain open risks. Reviewer predictions are advisory. Unresolved fields require human confirmation. The organizer resolves tasks individually.
+- The app verifies that quoted text exists in the transcript. It no longer checks whether that text supports each field. Agreement at or above 75% passes unless mandatory review is enabled. Two unknown votes give N/A agreement. A regex hit in task evidence triggers conditional deadline verification. A miss leaves the deadline blank. Historical references may still trigger unnecessary review. Existing validation and mandatory checks still apply.
+- A semantic match counts as full task agreement. This assumption and unanimous ownership errors remain open risks. Validated reviewer decisions override both extractors on requested fields and survive duplicate selection. The organizer can inspect the original votes and edit a predicted value. Unresolved fields require human confirmation. The organizer resolves tasks individually.
 
 ## Repeated development evaluation
 
@@ -34,7 +40,7 @@ The working app uses NLTK before both extractors and a cosine floor of 0.85. Wei
 
 ## Duplicate screening
 
-The live UI defaults to mandatory cosine screening at 0.75 before conditional Luna review of compatible non-exact pairs. Local Jaccard 0.85 remains available. The [42-meeting comparison](evals/LUNA.md) used fixed upstream predictions and fresh duplicate-stage requests. The holdout remains reserved.
+The live UI sends possible compound actions directly to Luna. Other compatible non-exact pairs require cosine similarity of at least 0.75. Local Jaccard 0.85 remains available. The [42-meeting comparison](evals/LUNA.md) used fixed upstream predictions and fresh duplicate-stage requests. The holdout remains reserved.
 
 ## Next lesson
 
