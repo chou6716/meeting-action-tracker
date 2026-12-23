@@ -52,4 +52,4 @@ The Prepare results span counts final cards after consolidation. A card with mul
 
 ## Next lesson
 
-Build and validate the local MVP. Exercise the saved meeting workflow in a browser and automate provider-free checks on GitHub.
+The local MVP has a [build and browser check](RUN.md#build-the-local-mvp). Next, walk through the release checks and prepare a private pilot using synthetic notes. Decide who will participate, how long to retain traces and the spending limit before live pilot use.

@@ -1,0 +1,60 @@
+name: MVP build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install app and test dependencies
+        run: |
+          python -m pip install -r requirements.txt playwright==1.66.1
+          python -m playwright install --with-deps chromium
+      - name: Test extraction and routing
+        run: |
+          python -m unittest discover -q
+          python evals/routing.py
+      - name: Check Graph 10K using synthetic decisions
+        run: |
+          python evals/batch_evals.py --limit 10000 > "$RUNNER_TEMP/batches.jsonl"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          data = [json.loads(line) for line in (Path(os.environ["RUNNER_TEMP"]) / "batches.jsonl").read_text().splitlines()]
+          graph = sorted((r for r in data if r["mode"] == "graph"), key=lambda r: r["shape"])
+          assert len(graph) == 5
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              print("## Graph 10K offline simulation", file=f)
+              print("No live model calls. These checks measure batching with fixed synthetic decisions.", file=f)
+              print("\n| Shape | Calls | Peak allowance | Flagged |\n|---|---:|---:|---:|", file=f)
+              for r in graph:
+                  print("| {shape} | {calls} | {peak} | {flagged} |".format(**r), file=f)
+                  assert r["peak"] <= 10000 and not r["flagged"]
+                  assert r["correct"] == r["returned"] == r["expected"]
+          PY
+      - name: Build ZIP and test the packaged review workflow
+        run: |
+          python tools/build_mvp.py
+          python tools/check_mvp.py
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: meeting-action-tracker-mvp
+          path: runs/build/meeting-action-tracker.zip
+          if-no-files-found: error
+          retention-days: 7

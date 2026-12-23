@@ -19,6 +19,21 @@ python app.py
 
 Open [the local app](http://127.0.0.1:56118/). Stop the server with Ctrl+C. The tests and saved samples work without credentials. If using the portfolio instead, clone `https://github.com/chou6716/AI_Projects.git` with `--recurse-submodules` and enter its `meeting-action-tracker` directory before creating the environment.
 
+## Build the local MVP
+
+Run the following from the repository root in the activated environment.
+
+```sh
+python -m pip install playwright==1.66.1
+python -m playwright install chromium
+python tools/build_mvp.py
+python tools/check_mvp.py
+```
+
+Windows users with Edge can skip the Chromium download and use `python tools/check_mvp.py --channel msedge`. The check extracts the ZIP into a temporary directory, runs its Flask app on loopback and exercises editing, recording a reason, resolving, copying and resetting a sample. It blocks provider requests. Distribute only the ZIP created under runs/build. See [the local guide](START.md).
+
+Pull requests, pushes to main and manual runs of MVP build execute offline tests and a simulated Graph 10K comparison. Successful main and manual runs retain the ZIP for seven days. The workflow has no provider credentials. Live model quality is evaluated separately.
+
 ## Verify either architecture
 
 After activating the virtual environment, run the following offline checks.

@@ -16,6 +16,10 @@ Across 48 synthetic meetings both achieved 98.3% task precision and 100% recall 
 
 ## Try it
 
+[Local MVP instructions](START.md) · [Automated builds](https://github.com/chou6716/meeting-action-tracker/actions/workflows/mvp.yml)
+
+Run `python tools/build_mvp.py` to create `runs/build/meeting-action-tracker.zip`. The ZIP includes the application, saved examples and setup instructions. It excludes API credentials, experiment outputs and development datasets.
+
 Open `index.html` for the offline examples. For custom notes, start the [local Flask app](RUN.md), choose both models in Engineering Lab and select **Extract action items**. Live mode sends notes to OpenAI and incurs API charges. Use synthetic notes for experiments.
 
 ## How it works
