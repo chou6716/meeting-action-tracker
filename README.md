@@ -2,7 +2,7 @@
 
 Turn meeting notes into editable tasks and unresolved questions. Compare two model outputs, inspect the original quotes and copy only the tasks you mark **Resolved**.
 
-[Setup and tests](RUN.md) · [Current architecture](PROJECT.md#current-system-design) · [Evaluation results](evals/D3B.md) · [Resume development](PROGRESS.md)
+[Setup and tests](RUN.md) · [Current architecture](PROJECT.md#current-system-design) · [Evaluation results](evals/D3B.md) · [MVP release policy](evals/RELEASE_POLICY.md) · [Resume development](PROGRESS.md)
 
 ## Architecture checkpoints
 
