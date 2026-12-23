@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import subprocess
 from time import perf_counter
 from unittest.mock import patch
 
@@ -14,6 +15,8 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import app
+import debate
+import dedup
 import matching
 import reviewer
 from evals.routing import AGREEMENT_THRESHOLD
@@ -44,7 +47,17 @@ def measure(model, usage):
     return total / 1_000_000
 
 
-def run_case(client, case, repetition, review_model=None, weighted=False):
+def development_cases(mvp=False):
+    names = ["cases.json", "expanded.json"] if mvp else ["cases.json"]
+    cases = []
+    for name in names:
+        cases.extend(json.loads((ROOT / "evals" / name).read_text(encoding="utf8")))
+    if len({case["id"] for case in cases}) != len(cases):
+        raise ValueError("Repeated development meeting ID")
+    return cases
+
+
+def run_case(client, case, repetition, review_model=None, weighted=False, *, hybrid_model=None):
     baseline = {}
     compare = app.extract_pair
 
@@ -94,7 +107,8 @@ def run_case(client, case, repetition, review_model=None, weighted=False):
           patch.object(app, "extract", trace_extract), patch.object(app, "extract_pair", capture)):
         response = client.post("/extract", json={
             "model": app.MODELS[0], "second_model": app.MODELS[1],
-            "transcript": case["transcript"], "hybrid_model": None, "mandatory_review": False, "review_model": review_model, "weighted_matching": weighted})
+            "transcript": case["transcript"], "hybrid_model": hybrid_model, "mandatory_review": False,
+            "review_model": review_model, "weighted_matching": weighted})
     return {"case": case["id"], "repeat": repetition, "status": response.status_code,
             "seconds": round(perf_counter() - start, 3), "calls": calls,
             "baseline": baseline, "validation_failures": failures, "output": response.get_json()}
@@ -106,10 +120,17 @@ def main():
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--weighted", action="store_true")
     parser.add_argument("--reviewer", choices=[reviewer.SOL, *app.MODELS])
+    parser.add_argument("--mvp", action="store_true", help="Full development set with the browser MVP defaults")
     args = parser.parse_args()
+    if args.mvp:
+        if args.reviewer and args.reviewer != reviewer.SOL:
+            parser.error("--mvp uses Sol for field review")
+        args.weighted = True
+        args.reviewer = reviewer.SOL
+    hybrid_model = dedup.MODEL if args.mvp else None
     if args.repeats < 1:
         parser.error("Use at least one repetition")
-    cases = json.loads((ROOT / "evals/cases.json").read_text(encoding="utf8"))
+    cases = development_cases(args.mvp)
     folder = ROOT / "runs" / datetime.now(timezone.utc).strftime("repeat-%Y%m%dT%H%M%SZ")
     folder.mkdir(parents=True)
     config = {"weighted": args.weighted, "reviewer": args.reviewer, "models": app.MODELS, "embedding": matching.EMBEDDING_MODEL,
@@ -118,12 +139,17 @@ def main():
               "review_prompt_sha256": hashlib.sha256(reviewer.PROMPT.encode()).hexdigest(),
               "prompt_sha256": hashlib.sha256(app.INSTRUCTIONS.encode()).hexdigest(),
               "rates": RATES, "repeats": args.repeats, "cases": cases}
+    if args.mvp:
+        config.update(revision=subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+            hybrid_model=hybrid_model, graph_budget=app.app.config["GRAPH_CONTEXT_BUDGET"],
+            debate_rounds=debate.MAX_ROUNDS, suite="mvp-development")
     (folder / "config.json").write_text(json.dumps(config, indent=2), encoding="utf8")
     print(folder, flush=True)
     with app.app.test_client() as client, (folder / "runs.jsonl").open("w", encoding="utf8") as log:
         for n in range(1, args.repeats + 1):
             for case in cases:
-                row = run_case(client, case, n, args.reviewer, args.weighted)
+                row = run_case(client, case, n, args.reviewer, args.weighted, hybrid_model=hybrid_model)
                 print(json.dumps(row), file=log, flush=True)
                 print(n, case["id"], row["status"], flush=True)
                 if row["status"] == 503 or "HTTP 401" in row["output"].get("error", ""):

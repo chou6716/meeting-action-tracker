@@ -115,6 +115,10 @@ Only selected metadata is recorded in these custom spans. Keep transcript text, 
 
 Sample mode uses no server. Imported Flask instances, including offline tests and evaluation scripts, have tracing off unless configured with `TRACKER_TRACING=True`. Run `python -m unittest -v test_tracing` for an offline check of span nesting and content exclusion.
 
+## Benchmark the MVP configuration
+
+From a clean Git checkout, use `python evals/repeat.py --live --mvp --repeats 3` for a **paid** development benchmark. This requests 144 meeting evaluations across 48 synthetic meetings. Each can make multiple provider calls. The runner selects weighted matching, targeted debate, conditional Sol and Luna with the app graph budget. Check the recorded revision and settings before scoring. Without `--mvp` the older six-case experiment keeps Luna disabled. Neither mode accesses the holdout.
+
 ## Review a release candidate
 
 Keep raw runs local. The manual **Review release metrics** workflow reads only a reviewed aggregate JSON object and checks the selected commit SHA. It does not run models, deploy the app, or replace the MVP build. The script trusts the supplied evidence. Never send API keys, raw logs or meeting content as workflow inputs.
