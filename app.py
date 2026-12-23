@@ -22,7 +22,7 @@ from jaccard import reconcile
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__, static_folder=None)
-app.config.update(MAX_CONTENT_LENGTH=100_000, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
+app.config.update(GRAPH_CONTEXT_BUDGET=10_000, MAX_CONTENT_LENGTH=100_000, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
 MODELS = ("gpt-4.1-mini", "gpt-4.1")
 
 
@@ -267,9 +267,12 @@ def review_notes():
                              cross_card_links=len(info.get("links", [])),
                              predicted=sum(len(a["predictions"]) for a in reviewed["actions"]))
             with stage("Duplicate screening", model=duplicate_model) as stats:
-                output = (hybrid.reconcile(reviewed, transcript, key, structured_request, duplicate_model)
+                output = (hybrid.reconcile(reviewed, transcript, key, structured_request, duplicate_model,
+                                           graph_budget=(app.config.get("GRAPH_CONTEXT_BUDGET")
+                                                         if duplicate_model == dedup.MODEL else None))
                           if duplicate_model else reconcile(reviewed))
                 check = output.get("deduplication", {})
+                stats.update(check.get("batching", {}))
                 scores = check.get("scores", [])
                 stats.update(method=check.get("method", "skipped"), status=check.get("status", "local"),
                              threshold=check.get("threshold"), candidates=len(check.get("pairs", [])),

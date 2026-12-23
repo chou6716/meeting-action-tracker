@@ -7,6 +7,8 @@ import requests
 
 from commitments import POLICY, shared_sentence, joined_tasks
 import dedup
+from batch_reconciliation import review_batches
+from token_budget import Budget
 import jaccard
 import matching
 from reconciliation import combine, identity, covers_cards
@@ -79,7 +81,7 @@ def reviewer_card(card):
     return payload
 
 
-def reconcile(result, transcript, key, request, model=dedup.MODEL):
+def reconcile(result, transcript, key, request, model=dedup.MODEL, *, graph_budget=None):
     cards = result["actions"]
     info = result["deduplication"] = dict(method="hybrid", model=model, removed=0, flagged_groups=0,
                                          status="skipped", pairs=[])
@@ -169,30 +171,41 @@ def reconcile(result, transcript, key, request, model=dedup.MODEL):
                        replacement_pairs=sorted(tuple(sorted(ids)) for ids in replacements
                                                 if tuple(sorted(ids)) in pairs),
                        cards=[dict(reviewer_card(cards[i]), id=i) for i in review_ids])
-        try:
-            raw = request(json.dumps(payload, ensure_ascii=False), model, key,
-                          instructions=PROMPT, schema=Plan, name="semantic_duplicate_review")
-            plan = Plan.model_validate_json(raw)
-            used = plan.distinct_ids + [i for g in plan.groups for i in g.ids]
-            if sorted(used) != sorted(review_ids) or any(len(g.ids)<2 for g in plan.groups):
-                raise ValueError("Invalid card IDs")
-        except ERRORS:
-            info["status"] = "unavailable"
-            flag(review_ids)
+        def send(body):
+            return request(body, model, key, instructions=PROMPT, schema=Plan,
+                           name="semantic_duplicate_review")
+
+        if graph_budget is not None:
+            budget = Budget.for_request(graph_budget, PROMPT, Plan)
+            groups, blocked = review_batches(payload, budget, send, Plan, info)
+            info["status"] = "unavailable" if blocked else "completed"
+            if blocked:
+                flag(sorted(blocked))
         else:
-            info["status"] = "completed"
-            for g in plan.groups:
-                members = [cards[i] for i in g.ids]
-                if g.decision == "replace" and confirmed_replacement(g, members, transcript, replacements):
-                    merge(g.ids, g)
-                elif (g.decision == "combine" and g.reason.strip()
-                        and all(p in compounds for p in combinations(sorted(g.ids), 2))
-                        and g.quote.strip() == shared_sentence(members, transcript)):
-                    merge(g.ids, g)
-                elif (g.decision == "merge" and all(p in candidates for p in combinations(sorted(g.ids), 2))
-                        and supported(g, [cards[i] for i in g.ids], transcript)):
-                    merge(g.ids, g)
-                else:
-                    flag(g.ids)
+            try:
+                plan = Plan.model_validate_json(send(json.dumps(payload, ensure_ascii=False)))
+                used = plan.distinct_ids + [i for g in plan.groups for i in g.ids]
+                if sorted(used) != sorted(review_ids) or any(len(g.ids)<2 for g in plan.groups):
+                    raise ValueError("Invalid card IDs")
+            except ERRORS:
+                info["status"] = "unavailable"
+                flag(review_ids)
+                groups = []
+            else:
+                info["status"] = "completed"
+                groups = plan.groups
+        for g in groups:
+            members = [cards[i] for i in g.ids]
+            if g.decision == "replace" and confirmed_replacement(g, members, transcript, replacements):
+                merge(g.ids, g)
+            elif (g.decision == "combine" and g.reason.strip()
+                    and all(p in compounds for p in combinations(sorted(g.ids), 2))
+                    and g.quote.strip() == shared_sentence(members, transcript)):
+                merge(g.ids, g)
+            elif (g.decision == "merge" and all(p in candidates for p in combinations(sorted(g.ids), 2))
+                    and supported(g, [cards[i] for i in g.ids], transcript)):
+                merge(g.ids, g)
+            else:
+                flag(g.ids)
     result["actions"] = [output[i] for i in sorted(output)]
     return result

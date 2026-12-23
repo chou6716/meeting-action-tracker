@@ -4,7 +4,7 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 
 ## Current checkpoint
 
-[D3B with a five-round cap](evals/D3B.md) is the selected architecture. Review the budget owner and duplicate regressions before further tuning. The integrated route reproduced all 48 development results offline using saved provider responses.
+[D3B with a five-round cap](evals/D3B.md) and [Graph 10K](evals/GRAPH_BATCHING.md) are selected for the MVP. Keep the existing byte-based estimate through MVP delivery. The 10,000-unit allowance is a scheduling rule. Each batch includes the transcript. The 15K to 25K trials used larger cases and do not establish 10K as optimal. Review the budget owner and duplicate regressions before further tuning. The integrated route reproduced all 48 development results offline using saved provider responses.
 
 Extended Sol + Luna was the previous architecture. The earlier [compound-policy hybrid](https://github.com/chou6716/meeting-action-tracker/tree/85857ee5d592f7e5da968f4dce3e68c6ed7acea8) remains available for comparison. Read the [paired stress test](evals/CROSS_CARD_STRESS.md) before comparing results. Both versions reproduced their 48 meeting outputs and 12 controlled reviewer outputs during offline verification with saved responses. Raw responses stay local.
 
@@ -52,4 +52,4 @@ The Prepare results span counts final cards after consolidation. A card with mul
 
 ## Next lesson
 
-Trace one meeting through matching, field review and duplicate screening. Show which checks passed, which calls were skipped and what needs human confirmation. Keep transcripts and credentials out of diagnostic logs.
+Build and validate the local MVP. Exercise the saved meeting workflow in a browser and automate provider-free checks on GitHub.

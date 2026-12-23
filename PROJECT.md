@@ -48,7 +48,7 @@ The development suite now has 48 meetings and 59 expected commitments. Six refer
 
 ## Current system design
 
-The current live browser default is [D3B with up to five rounds](evals/D3B.md), followed by Extended Sol + Luna. Turning off field review leaves duplicate review independently selectable. API callers opt in through `review_model`. An extractor failure or invalid review question can still fail the meeting. Individual task errors are recoverable. In the current implementation, validation errors flag all fields on the affected card for Agent 3 when enabled.
+The current live browser default is [D3B with up to five rounds](evals/D3B.md), followed by Extended Sol and [Graph 10K Luna review](evals/GRAPH_BATCHING.md). Turning off field review leaves duplicate review independently selectable. API callers opt in through `review_model`. An extractor failure or invalid review question can still fail the meeting. Individual task errors are recoverable. In the current implementation, validation errors flag all fields on the affected card for Agent 3 when enabled.
 
 ### Targeted debate
 
@@ -95,22 +95,30 @@ flowchart TD
     L -->|Yes| K[Merge locally and retain source cards]
     K --> O
     L -->|No| X{Compound candidate or supported Sol link?}
-    X -->|Yes| U[Luna checks candidate groups]
+    X -->|Yes| GB{Fits Graph 10K allowance?}
     X -->|No| M{Compatible owner, deadline and recipient?}
     M -->|No| O
     M -->|Yes| Z{Cosine ≥ 0.75?}
-    Z -->|Yes| U
+    Z -->|Yes| GB
+    GB -->|Yes| U[One Luna request]
+    GB -->|No| GP[Pack components and split oversized graphs with shared card IDs]
+    GP --> GL[Luna reviews each batch with the full transcript]
+    GP -->|Pair cannot fit| H
+    GL --> GR[Reconcile overlaps and recheck conflicts that fit]
+    GR -->|Unresolved or failed| H
+    GR -->|Validated groups| I
+    T -. Full transcript .-> GL
     Z -->|No| O
     Z -->|Embedding failure| H[Keep cards for human confirmation]
     T -. Full transcript .-> U
     U --> I{Validate decision against source}
     I -->|Distinct| O
-    I -->|Duplicate or compound| B2[Merge or join actions and preserve sources]
-    I -->|Same successor confirmed by both reviewers| B3[Keep active card and prior history]
+    I -->|Duplicate or compound| M2[Merge or join actions and preserve sources]
+    I -->|Same successor confirmed by both reviewers| M3[Keep active card and prior history]
     I -->|Uncertain or invalid| H
     U -->|Unavailable| H
-    B2 --> O
-    B3 --> O
+    M2 --> O
+    M3 --> O
     H --> O
 ```
 

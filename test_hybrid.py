@@ -100,6 +100,8 @@ class HybridTests(unittest.TestCase):
                 transcript=self.note, model=app.MODELS[0], second_model=app.MODELS[1]))
             self.assertEqual(response.status_code, 200)
             self.assertEqual(call.call_args.args[1], dedup.MODEL)
+            batch = response.json["deduplication"]["batching"]
+            self.assertEqual((batch["budget"], batch["calls"]), (10_000, 1))
 
     @patch("matching.embed_tasks")
     @patch("matching.cosine_similarity")
