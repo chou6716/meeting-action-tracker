@@ -114,3 +114,32 @@ An unexplained review increments unclassified. A mismatch between the final revi
 Only selected metadata is recorded in these custom spans. Keep transcript text, quotes, prompts, response content, exceptions and keys out of trace attributes. Live extraction still sends input to the configured models and incurs normal model costs. Set the environment variable `OPENAI_AGENTS_DISABLE_TRACING=1` before launching to disable export.
 
 Sample mode uses no server. Imported Flask instances, including offline tests and evaluation scripts, have tracing off unless configured with `TRACKER_TRACING=True`. Run `python -m unittest -v test_tracing` for an offline check of span nesting and content exclusion.
+
+## Review a release candidate
+
+Keep raw runs local. The manual **Review release metrics** workflow reads only a reviewed aggregate JSON object and checks the selected commit SHA. It does not run models, deploy the app, or replace the MVP build. The script trusts the supplied evidence. Never send API keys, raw logs or meeting content as workflow inputs.
+
+1. Run `python evals/summarize.py runs/<folder>` on an existing repeated evaluation. Check total.evaluation_integrity and total.cost_coverage. A missing price or an incomplete plan blocks release. Check the recorded calls against the intended live configuration. Never use offline simulations as live scores.
+2. From config.json record unique meeting count, expected commitments per complete pass and repeats. Verify scenario coverage, sufficient unique examples and repeats independently before setting sample_and_coverage_verified. This is a manual attestation. Numeric dataset minimums are still provisional.
+3. Supply total requests, success, estimated_usd (total across all attempts), unpriced_calls and latency_p95_s. P95 uses nearest rank across recorded end-to-end meeting times. Missing or invalid timings produce null and block approval.
+4. Manually score each pass against the references. Count each reference at most once. For each round provide predicted final cards, matched commitments, flagged cards requiring review and confirmed extra duplicate cards. A suspected duplicate alone does not count. Exclude review questions from card counts. Supply one row per pass. The evaluator averages run precisions equally, checks every individual precision, and pools recall, flagged cards and duplicates.
+5. Use the exact 40-character Git SHA of the evaluated version. Save the reviewed JSON under runs/ and run `python -m evals.release_policy --report runs/reviewed.json --revision <sha>`. Once the workflow is on the default branch, dispatch it with the same reviewed aggregate JSON on the matching ref. Check the job summary. Only APPROVED exits zero. REVIEW_REQUIRED exits 2 and BLOCKED exits 1. Both prevent an automatic pass.
+
+Illustrative schema with invented values for offline testing only.
+
+```json
+{
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "meetings": 100, "expected_per_round": 200, "repeats": 3,
+  "requests": 300, "success": 300, "evaluation_integrity": "CONTINUE",
+  "sample_and_coverage_verified": true,
+  "estimated_usd": 6, "unpriced_calls": 0, "latency_p95_s": 15,
+  "rounds": [
+    {"predicted": 200, "matched": 190, "flagged": 10, "duplicates": 6},
+    {"predicted": 200, "matched": 190, "flagged": 10, "duplicates": 6},
+    {"predicted": 200, "matched": 190, "flagged": 10, "duplicates": 6}
+  ]
+}
+```
+
+Precision and recall below 90% block, and 90% to below 95% require review. Human review above 5% and duplicates above 3% require review. Above 10% and 5% respectively they block. Any execution failure blocks. Mean API cost above $0.02 per meeting or P95 above 15 seconds requires review. Blocking takes precedence over warnings.

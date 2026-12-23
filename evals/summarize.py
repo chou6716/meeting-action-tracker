@@ -1,13 +1,23 @@
 """Summarize a saved live run without calling the provider."""
 from collections import Counter
 import json
+from math import isfinite
 from pathlib import Path
 from statistics import median
 import sys
 
+if __package__:
+    from .release_gates import check_cost_coverage, check_evaluation_records
+else:  # python evals/summarize.py <folder>
+    from release_gates import check_cost_coverage, check_evaluation_records
+
 
 def summarize(rows):
     calls = [c for r in rows for c in r["calls"]]
+    times = [r.get("seconds") for r in rows]
+    if any(type(t) not in (float, int) or not isfinite(t) or t < 0 for t in times):
+        times = []
+    times.sort()
     ok = [r for r in rows if r["status"] == 200]
     actions = [a for r in ok for a in r["output"]["actions"]]
     flags = [v["needs_review"] for a in actions for v in a["agreement"].values()]
@@ -28,7 +38,8 @@ def summarize(rows):
         "matching_warnings": sum(bool(r["output"].get("matching_warning")) for r in ok),
         "tasks": len(actions), "flagged": sum(flags), "fields": len(flags),
         "questions": sum(len(r["output"]["questions"]) for r in ok),
-        "latency_median_s": median(r["seconds"] for r in rows) if rows else None,
+        "latency_median_s": median(times) if times else None,
+        "latency_p95_s": times[(95 * len(times) - 1) // 100] if times else None,
         "calls": dict(Counter(c["model"] for c in calls)),
         "reported_tokens": sum((c.get("usage") or {}).get("total_tokens", 0) for c in calls),
         "estimated_usd": round(sum(c["cost_usd"] or 0 for c in calls), 6),
@@ -40,8 +51,11 @@ def report(folder):
     rows = [json.loads(line) for line in (folder / "runs.jsonl").read_text(encoding="utf8").splitlines()]
     config = json.loads((folder / "config.json").read_text(encoding="utf8"))
     result = {"planned": len(config["cases"]) * config["repeats"], "total": summarize(rows)}
+    total = result["total"]
+    total["evaluation_integrity"] = check_evaluation_records(config, rows)
+    total["cost_coverage"] = check_cost_coverage(total)
     for case in config["cases"]:
-        group = [r for r in rows if r["case"] == case["id"]]
+        group = [r for r in rows if r.get("case") == case["id"]]
         result[case["id"]] = summarize(group)
     (folder / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf8")
     print(json.dumps(result["total"], indent=2))

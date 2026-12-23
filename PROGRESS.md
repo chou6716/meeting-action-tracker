@@ -52,4 +52,4 @@ The Prepare results span counts final cards after consolidation. A card with mul
 
 ## Next lesson
 
-The local MVP has a [build and browser check](RUN.md#build-the-local-mvp). Next, walk through the release checks and prepare a private pilot using synthetic notes. Decide who will participate, how long to retain traces and the spending limit before live pilot use.
+The [manual release evaluator](RUN.md#review-a-release-candidate) checks reviewed aggregate scores separately from the offline MVP build. The soft limits are USD 0.02 per meeting and 15 seconds P95. No release is approved by the fixture tests. Next, verify the evaluated Graph 10K configuration, sample sufficiency and manual scoring before final benchmarking. Before a private pilot, decide who will participate, how long to retain traces and the spending limit.

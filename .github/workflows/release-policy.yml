@@ -1,0 +1,28 @@
+name: Review release metrics
+on:
+  workflow_dispatch:
+    inputs:
+      metrics:
+        description: "Reviewed aggregate JSON only (see RUN.md). No transcripts or secrets."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "pydantic>=2.10,<3"
+      - name: Evaluate reviewed metrics for this commit
+        env:
+          REVIEWED_METRICS: ${{ inputs.metrics }}
+        run: python -m evals.release_policy --revision "$GITHUB_SHA"
