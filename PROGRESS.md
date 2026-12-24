@@ -4,6 +4,8 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 
 ## Current checkpoint
 
+[Pre-live benchmark candidate](STRESS_RC1.md) documents the balanced 62-case suite, offline diagnostics and live boundary. Checkpoint 02 remains open until live results are reviewed.
+
 [Checkpoint 01](CHECKPOINT.md) freezes the historical stress baseline, private app and offline workload prototype separately. Resume from the tagged version appropriate to the question. [Interview evidence and LinkedIn draft](CASE_STUDY.md) · [Reviewed results](evals/CHECKPOINT_01.md). No new live validation or public deployment is implied.
 
 After the engineering MVP release decision, begin [product usability](PROJECT.md#product-usability-after-the-engineering-mvp) with a portable summary of reviewed actions and outstanding decisions.

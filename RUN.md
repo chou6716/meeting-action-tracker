@@ -162,3 +162,33 @@ Illustrative schema with invented values for offline testing only.
 ```
 
 Precision and recall below 90% block, and 90% to below 95% require review. Human review above 5% and duplicates above 3% require review. Above 10% and 5% respectively they block. Any execution failure blocks. Mean API cost above $0.02 per meeting or P95 above 15 seconds requires review. Blocking takes precedence over warnings.
+
+## Task density on the workload prototype
+
+See [the pre-live candidate](STRESS_RC1.md) for the frozen workload and offline checks.
+
+Run `python tracecheck.py` to inspect synthetic SDK spans locally with network access blocked.
+Run `python evals/task_density.py plan.csv` for the 62 planned cases. The 20-token
+minimum per expected task is a planning assumption. It does not validate generated text.
+Use the optional --historical flag with a source CSV containing tokens, expected,
+status and cards. Choose a new output filename. Keep generated reports under runs/.
+
+Meeting outcome → density → stages contains counts for each extractor, matching,
+debate, field review or SOL recovery, and final cards after duplicate screening.
+A stage count records available cards, independent of whether a model was called.
+Check the call spans for actual invocations. Only counts and status are recorded here.
+
+Use original transcript tokens divided by tasks, or 1,000 times tasks divided
+by original tokens. These describe task density, not cost or correctness.
+A successful empty result has zero tasks per 1,000 tokens and undefined tokens
+per task. Failed and skipped stages have null measurements. Only the evaluator
+adds expected counts after inference. Repeat summaries pool tokens and task
+counts over the same successful labeled runs within each tier. Inspect failures
+and missing telemetry separately. Historical traces cannot recover missing stages.
+
+The 62-case plan balances meeting counts across complexity and commitment
+placement within each tier, transcript length and task volume separately.
+Every complexity and placement combination occurs four or five times.
+These are design targets. Validate generated text and actual task positions
+before inference, especially for short inputs and three-task cases.
+The planned mix does not estimate user traffic.

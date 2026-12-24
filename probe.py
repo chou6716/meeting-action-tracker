@@ -11,6 +11,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 import shadow,app
+from evals.task_density import comparison
 from evals.repeat import measure
 base=Path(__file__).resolve().parent/'runs'
 enc=shadow.local_encoding()
@@ -74,7 +75,7 @@ def grid():
    assert sum(q['stage']=='targeted_debate' for q in c)==rounds*2 and sum(q['stage']=='field_review' for q in c)==1
    assert sum(a['needs_review'] for a in o['actions'])==1
    cost=sum(q['cost'] for q in c)
-   result.append(dict(tokens=n,tasks=k,tier=p.name,rounds=rounds,debate_calls=rounds*2,SOL=1,uncached_mock_cost=round(cost,5),shadow_band=p.assess(1,cost)[1]))
+   result.append(dict(**comparison(n,k,len(o["actions"])),tokens=n,tasks=k,tier=p.name,rounds=rounds,debate_calls=rounds*2,SOL=1,uncached_mock_cost=round(cost,5),shadow_band=p.assess(1,cost)[1]))
  print('grid passed',len(result),Counter((x['tier'],x['shadow_band']) for x in result))
  base.mkdir(exist_ok=True)
  with (base/'offline-grid25.csv').open('w',newline='') as f:

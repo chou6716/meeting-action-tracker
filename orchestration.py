@@ -5,6 +5,7 @@ from contextvars import copy_context
 
 import matching
 from deadline_cues import has_deadline_cue
+import density
 from tracker_tracing import stage
 from concurrent.futures import ThreadPoolExecutor
 import requests
@@ -170,7 +171,10 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=Fal
 def extract_pair(extract, transcript, models, key, mandatory=False, weighted=False):
     def worker(label, model):
         with stage(label, model=model) as stats:
+            name = "extractor_" + label[-1].lower()
+            density.record(name, status="failed")
             review = extract(transcript, model, key)
+            density.record(name, len(review.actions), span=stats)
             stats.update(actions=len(review.actions), invalid=sum(bool(a._issues) for a in review.actions),
                          invalid_questions=len(review._question_issues),
                          question_issues=dict(Counter(q["reason"] for q in review._question_issues)))
@@ -194,7 +198,9 @@ def extract_pair(extract, transcript, models, key, mandatory=False, weighted=Fal
             raise ExtractorStall(stalled, reviews[0] if reviews else None)
     with stage("Match tasks and compare fields", cosine_floor=matching.SIMILARITY_THRESHOLD,
                weighted_floor=WEIGHTED_THRESHOLD if weighted else None) as stats:
+        density.record("matched", status="failed")
         result = compare_reviews(reviews, transcript, mandatory, key=key, weighted=weighted)
+        density.record("matched", len(result["actions"]), span=stats)
         if result["question_warnings"]:
             result["_question_jobs"] = [q for review in reviews for q in review._question_issues]
         matches = [a["match"] for a in result["actions"]]

@@ -17,6 +17,7 @@ from deadline_cues import DEADLINE_POLICY, deadline_display
 from orchestration import ExtractorStall, extract_pair
 import reviewer
 from debate import debate
+import density
 from tracker_tracing import record_outcome, record_review_metrics, stage, workflow
 from evals.routing import AGREEMENT_THRESHOLD
 import hybrid
@@ -377,20 +378,23 @@ def review_notes():
     key = os.getenv("OPENAI_API_KEY") or dotenv_values(ROOT / ".env").get("OPENAI_API_KEY")
     if not key:
         return jsonify(error="Add OPENAI_API_KEY to the local .env file, then retry."), 503
-    shadow.route(transcript)
+    input_tokens = shadow.count_tokens(transcript)
+    shadow.route_tokens(input_tokens)
+    metrics = None
     trace_id = None
 
     def failure(message, **extra):
         if trace_id:
             extra["trace_id"] = trace_id
-        return jsonify(error=message, **extra), 502
+        return jsonify(error=message, density=metrics, **extra), 502
 
     try:
         with workflow(key, enabled=app.config.get("TRACKER_TRACING", False),
                       synthetic=app.config.get("SYNTHETIC_TRACE", False)) as trace_id, \
                 stage("Meeting outcome", architecture=f"D3B-{shadow.policy().rounds} + SOL recovery",
-                      read_timeout_s=shadow.policy().extractor, path="dual", outcome="failed") as outcome:
-            with stage("Workload router", tokens=len(shadow.local_encoding().encode_ordinary(transcript)),
+                      read_timeout_s=shadow.policy().extractor, path="dual", outcome="failed") as outcome, \
+                density.tracking(outcome, input_tokens, shadow.policy().name) as metrics:
+            with stage("Workload router", tokens=input_tokens,
                        segment=shadow.policy().name, max_rounds=shadow.policy().rounds,
                        deadline_s=shadow.policy().deadline, cost_target=shadow.policy().cost):
                 pass
@@ -402,15 +406,24 @@ def review_notes():
                                       mandatory=mandatory, weighted=weighted)
             except ExtractorStall as stall:
                 outcome.update(path="sol_recovery", stalled=stall.stalled)
+                for label in stall.stalled:
+                    density.record("extractor_" + label.lower(), status="stalled")
+                density.record("sol_recovery", status="failed")
                 reviewed = recover_extraction(stall, transcript, key, mandatory)
+                density.record("sol_recovery", len(reviewed["actions"]))
             else:
                 if targeted:
+                    density.record("debated", status="failed")
                     debate(result, transcript, (data["model"], second_model), key,
                            structured_request, source_quote)
+                    density.record("debated", len(result["actions"]),
+                                   status="completed" if result.get("debate", {}).get("rounds") else "passthrough")
                 with stage("Field review", model=review_model, agreement_floor=AGREEMENT_THRESHOLD) as stats:
+                    density.record("field_review", status="failed")
                     reviewed = reviewer.review_flags(
                         result, transcript, review_model, key, mandatory,
                         structured_request, source_quote, transcript.translate(QUOTE_MARKS))
+                    density.record("field_review", len(reviewed["actions"]), span=stats)
                     info = reviewed["reviewer"]
                     if "question_review" in info:
                         stats["question_review"] = info["question_review"]
@@ -441,6 +454,8 @@ def review_notes():
                         action["deadline_display"] = display
                 if trace_id:
                     output["trace_id"] = trace_id
+                density.record("final", len(output["actions"]), span=stats)
+                output["density"] = metrics
                 response = jsonify(output)
                 if trace_id:
                     record_outcome(outcome, output, stats)

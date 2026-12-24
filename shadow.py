@@ -30,10 +30,15 @@ small=Policy('standard',3,30,30,30,30,30,15,90,.02,.05,.1)
 large=Policy('extended',5,90,60,90,120,90,300,420,.5,.75,1.)
 current=ContextVar('tier',default=small)
 def policy():return current.get()
-def route(text):
+def count_tokens(text):
     enc=local_encoding()
     if enc is None:raise RuntimeError('need tokenizer')
-    n=len(enc.encode_ordinary(text))
+    return len(enc.encode_ordinary(text))
+
+def route(text):
+    return route_tokens(count_tokens(text))
+
+def route_tokens(n):
     p=large if n>=5000 else small
     current.set(p)
     return p

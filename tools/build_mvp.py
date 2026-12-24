@@ -9,7 +9,7 @@ FILES = (
     "batch_reconciliation.py", "commitments.py", "deadline_cues.py", "debate.py",
     "dedup.py", "graph_batching.py", "hybrid.py", "jaccard.py", "matching.py",
     "normalization.py", "orchestration.py", "reconciliation.py", "reviewer.py",
-    "token_budget.py", "tracker_tracing.py",
+    "token_budget.py", "tracker_tracing.py", "density.py", "shadow.py",
 )
 
 

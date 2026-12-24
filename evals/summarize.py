@@ -7,8 +7,10 @@ from statistics import median
 import sys
 
 if __package__:
+    from .task_density import summarize_density
     from .release_gates import check_cost_coverage, check_evaluation_records
 else:  # python evals/summarize.py <folder>
+    from task_density import summarize_density
     from release_gates import check_cost_coverage, check_evaluation_records
 
 
@@ -52,11 +54,13 @@ def report(folder):
     config = json.loads((folder / "config.json").read_text(encoding="utf8"))
     result = {"planned": len(config["cases"]) * config["repeats"], "total": summarize(rows)}
     total = result["total"]
+    total["task_density"] = summarize_density(rows, config["cases"])
     total["evaluation_integrity"] = check_evaluation_records(config, rows)
     total["cost_coverage"] = check_cost_coverage(total)
     for case in config["cases"]:
         group = [r for r in rows if r.get("case") == case["id"]]
         result[case["id"]] = summarize(group)
+        result[case["id"]]["task_density"] = summarize_density(group, [case])
     (folder / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf8")
     print(json.dumps(result["total"], indent=2))
 

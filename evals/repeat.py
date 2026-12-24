@@ -15,10 +15,11 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import app
-import debate
+import shadow
 import dedup
 import matching
 import reviewer
+from evals.task_density import comparison
 from evals.routing import AGREEMENT_THRESHOLD
 
 # Standard USD per million input, cached input and output tokens.
@@ -88,7 +89,8 @@ def run_case(client, case, repetition, review_model=None, weighted=False, *, hyb
 
     def measured_post(url, **kwargs):
         model = kwargs["json"]["model"]
-        call = {"model": model, "cost_usd": None}
+        stage_name = kwargs["json"].get("text", {}).get("format", {}).get("name", "embedding")
+        call = {"model": model, "cost_usd": None, "stage": stage_name}
         start = perf_counter()
         try:
             response = original(url, **kwargs)
@@ -99,6 +101,9 @@ def run_case(client, case, repetition, review_model=None, weighted=False, *, hyb
                 call["version"] = payload.get("model")
                 call["cost_usd"] = measure(model, call["usage"])
             return response
+        except requests.Timeout:
+            call["timeout"] = True
+            raise
         finally:
             call["seconds"] = round(perf_counter() - start, 3)
             calls.append(call)
@@ -111,9 +116,16 @@ def run_case(client, case, repetition, review_model=None, weighted=False, *, hyb
             "model": app.MODELS[0], "second_model": app.MODELS[1],
             "transcript": case["transcript"], "hybrid_model": hybrid_model, "mandatory_review": False,
             "review_model": review_model, "weighted_matching": weighted})
-    return {"case": case["id"], "repeat": repetition, "status": response.status_code,
+    output = response.get_json()
+    telemetry = output.get("density")
+    benchmark = comparison(
+        telemetry["input_tokens"],
+        len(case["expected_actions"]) if "expected_actions" in case else None,
+        len(output["actions"]) if response.status_code == 200 else None,
+    ) if telemetry else None
+    return {"task_density": benchmark, "case": case["id"], "repeat": repetition, "status": response.status_code,
             "seconds": round(perf_counter() - start, 3), "calls": calls,
-            "baseline": baseline, "validation_failures": failures, "output": response.get_json()}
+            "baseline": baseline, "validation_failures": failures, "output": output}
 
 
 def main():
@@ -148,7 +160,8 @@ def main():
             hybrid_model=hybrid_model, graph_budget=window.limit,
             graph_context_tokens=window.context_tokens,
             graph_percent=window.percent,
-            debate_rounds=debate.MAX_ROUNDS, suite="mvp-development")
+            debate_rounds={p.name: p.rounds for p in (shadow.small, shadow.large)},
+            suite="mvp-development")
     (folder / "config.json").write_text(json.dumps(config, indent=2), encoding="utf8")
     print(folder, flush=True)
     with app.app.test_client() as client, (folder / "runs.jsonl").open("w", encoding="utf8") as log:
