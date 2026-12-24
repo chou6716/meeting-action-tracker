@@ -35,6 +35,18 @@ class ExtractionTests(unittest.TestCase):
         self.client = app.app.test_client()
         self.data = {"model": app.MODELS[0], "transcript": "Tim: I'll send the memo to the client."}
 
+    def test_large_transcript_reaches_both_extractors(self, post):
+        notes = "Tim: The historical report is complete.\n" * 3000
+        self.assertGreater(len(notes.encode()), 100_000)
+        with patch.object(app, "extract", return_value=app.Review(actions=[], questions=[])) as extract:
+            response = self.client.post("/extract", json=dict(
+                self.data, transcript=notes, second_model=app.MODELS[1]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(extract.call_count, 2)
+        for call in extract.call_args_list:
+            self.assertEqual(call.args[0], notes.strip())
+        post.assert_not_called()
+
     def test_bad_questions_do_not_discard_tasks_or_verified_questions(self, post):
         notes = "Tim: I\u2019ll  send the memo."
         quote = "I'll send the memo."

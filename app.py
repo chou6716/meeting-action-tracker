@@ -25,7 +25,7 @@ from jaccard import reconcile
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__, static_folder=None)
-app.config.update(GRAPH_CONTEXT_BUDGET=10_000, MAX_CONTENT_LENGTH=100_000, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
+app.config.update(GRAPH_CONTEXT_BUDGET=10_000, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
 MODELS = ("gpt-4.1-mini", "gpt-4.1")
 MODEL_TIMEOUT = (5, 30)
 
