@@ -53,6 +53,33 @@ def record_review_metrics(stats, actions, mandatory):
         stats["invariant_passed"] = False
 
 
+def record_outcome(stats, output, review):
+    """Keep execution state separate from the need for human confirmation."""
+    try:
+        info = output.get("reviewer", {})
+        questions = info.get("question_review", {})
+        degraded = bool(output.get("matching_warning")) or any(
+            output.get(key, {}).get("status") == "unavailable"
+            for key in ("debate", "reviewer", "deduplication")
+        )
+        recovered = bool(output.get("recovery") or questions.get("repaired"))
+        stats.update(
+            outcome="degraded" if degraded else "recovered" if recovered else "success",
+            manual_questions=len(output.get("manual_questions", [])),
+            question_drafts=questions.get("requested", 0),
+            question_repairs=questions.get("repaired", 0),
+            unresolved_drafts=questions.get("unresolved", 0),
+            human_review_cards=review.get("human_review"),
+            review_invariant=review.get("invariant_passed"),
+            debate_rounds=output.get("debate", {}).get("rounds", 0),
+            extractor_recovery=bool(output.get("recovery")),
+            sol_field_requests=info.get("requested", 0) if info.get("model") == "gpt-6.2-sol" else 0,
+            duplicate_status=output.get("deduplication", {}).get("status", "local"),
+        )
+    except Exception:
+        stats.update(outcome="unknown", diagnostic_warning="summary_unavailable")
+
+
 @contextmanager
 def workflow(key, *, enabled, synthetic=False):
     if not enabled:
@@ -65,7 +92,7 @@ def workflow(key, *, enabled, synthetic=False):
         trace_id = None
         if not get_trace_provider().is_disabled():
             set_tracing_export_api_key(key)
-            name = "Meeting Action Tracker" + (" (synthetic)" if synthetic else "")
+            name = "Meeting Action Tracker | D3B-3 + SOL recovery" + (" (synthetic)" if synthetic else "")
             trace_id = stack.enter_context(trace(name)).trace_id
     except Exception:
         log.warning("Trace initialization failed")
@@ -100,6 +127,7 @@ def stage(name, **attributes):
         yield data
     except Exception as error:
         data["status"] = "failed"
+        data["error_type"] = type(error).__name__
         if span is not None:
             with suppress(Exception):
                 span.set_error({"message": type(error).__name__, "data": {}})

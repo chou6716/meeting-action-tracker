@@ -2,7 +2,11 @@
 
 Turn meeting notes into editable tasks and unresolved questions. Compare two model outputs, inspect the original quotes and copy only the tasks you mark **Resolved**.
 
-[Setup and tests](RUN.md) · [Current architecture](PROJECT.md#current-system-design) · [Evaluation results](evals/D3B.md) · [MVP release policy](evals/RELEASE_POLICY.md) · [Resume development](PROGRESS.md)
+[Setup and tests](RUN.md) · [Current architecture](PROJECT.md#current-system-design) · [Evaluation results](evals/SOL_RECOVERY.md) · [MVP release policy](evals/RELEASE_POLICY.md) · [Resume development](PROGRESS.md)
+
+## Private MVP
+
+**D3B-3 with SOL recovery** uses the original transcript and any surviving draft when one or both extractors time out. SOL also checks unsupported questions. The app marks recovered values as predicted, sends uncertain items to the organizer and stops the affected request if SOL cannot complete recovery. [Inspect the traces](RUN.md#openai-traces) or [compare the two builds](evals/SOL_RECOVERY.md).
 
 ## Architecture checkpoints
 

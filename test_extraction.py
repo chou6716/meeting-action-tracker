@@ -20,6 +20,8 @@ def provider(url, **kwargs):
         "task": task, "owner": "Tim",
         "deadline": None, "evidence": [body["input"]],
     }], "questions": []}
+    if body["text"]["format"]["name"] == "field_review":
+        review = dict(decisions=[], links=[])
     part = {"type": "output_text", "text": json.dumps(review)}
     return Mock(json=lambda: {"status": "completed", "output": [
         {"type": "message", "content": [part]},
@@ -32,6 +34,51 @@ class ExtractionTests(unittest.TestCase):
     def setUp(self):
         self.client = app.app.test_client()
         self.data = {"model": app.MODELS[0], "transcript": "Tim: I'll send the memo to the client."}
+
+    def test_bad_questions_do_not_discard_tasks_or_verified_questions(self, post):
+        notes = "Tim: I\u2019ll  send the memo."
+        quote = "I'll send the memo."
+        good = dict(question="Which team?", passage=quote)
+        payload = dict(actions=[dict(task="Send the memo", owner="Tim", deadline=None,
+                                     evidence=[quote])], questions=[good])
+        bad = [dict(good, question="  "), dict(good, passage=" "),
+               dict(good, passage="fabricated text"), dict(good, passage=None), None]
+
+        def answer(transcript, model, key, **kwargs):
+            if model == app.reviewer.SOL:
+                return json.dumps(dict(repairs=[]))
+            return json.dumps(dict(payload, questions=bad + [good]) if model == app.MODELS[1]
+                              else payload)
+
+        with patch.object(app, "structured_request", side_effect=answer) as request:
+            response = self.client.post("/extract", json=dict(self.data, transcript=notes,
+                                        second_model=app.MODELS[1], weighted_matching=True))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(request.call_count, 3)
+        result = response.get_json()
+        self.assertEqual([a["task"] for a in result["actions"]], ["Send the memo"])
+        self.assertEqual(result["questions"], [dict(good, passage=notes[5:])])
+        self.assertEqual(result["question_warnings"], dict(missing_question=1, missing_passage=1,
+                                                          unsupported_passage=1, invalid_format=2))
+        self.assertNotIn("fabricated text", response.get_data(as_text=True))
+        post.assert_not_called()
+
+    def test_question_only_failure_is_visible_without_tasks(self, post):
+        payload = dict(actions=[], questions=[dict(question="Agreed?", passage="wrong quote")])
+        def respond(notes, model, key, **kwargs):
+            return json.dumps(dict(repairs=[]) if model == app.reviewer.SOL else payload)
+
+        with patch.object(app, "structured_request", side_effect=respond):
+            result = self.client.post("/extract", json=dict(self.data, second_model=app.MODELS[1],
+                                      weighted_matching=True, review_model=app.reviewer.SOL)).get_json()
+        self.assertEqual(result["actions"], [])
+        self.assertEqual(result["questions"], [])
+        self.assertEqual(result["question_warnings"], {"unsupported_passage": 2})
+        post.assert_not_called()
+
+    def test_invalid_question_container_still_rejected(self, post):
+        with self.assertRaises(app.ValidationError):
+            app.validate_review('{"actions":[],"questions":null}', "Tim: No updates.")
 
     def test_second_model_required(self, post):
         for extra in ({}, {"second_model": None}, {"second_model": ""}):
@@ -76,6 +123,8 @@ class ExtractionTests(unittest.TestCase):
         self.data["second_model"] = app.MODELS[1]
         result = self.client.post("/extract", json=self.data).get_json()
         self.assertEqual(post.call_count, 3)
+        for call in post.call_args_list:
+            self.assertEqual(call.kwargs["timeout"], (5, 30))
         self.assertTrue(post.call_args.args[0].endswith("/embeddings"))
         self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer dummy")
         self.assertIsNone(result["matching_warning"])

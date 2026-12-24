@@ -1,6 +1,9 @@
 """Run the Meeting Action Tracker locally with python app.py."""
 
+import json
 import os
+from collections import Counter
+from typing import Literal
 import re
 from pathlib import Path
 
@@ -11,10 +14,10 @@ from pydantic import BaseModel, ConfigDict, PrivateAttr, ValidationError
 from normalization import prepare, QUOTE_MARKS
 from commitments import POLICY
 from deadline_cues import DEADLINE_POLICY, deadline_display
-from orchestration import extract_pair
+from orchestration import ExtractorStall, extract_pair
 import reviewer
 from debate import debate
-from tracker_tracing import record_review_metrics, stage, workflow
+from tracker_tracing import record_outcome, record_review_metrics, stage, workflow
 from evals.routing import AGREEMENT_THRESHOLD
 import hybrid
 import dedup
@@ -24,6 +27,7 @@ ROOT = Path(__file__).resolve().parent
 app = Flask(__name__, static_folder=None)
 app.config.update(GRAPH_CONTEXT_BUDGET=10_000, MAX_CONTENT_LENGTH=100_000, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
 MODELS = ("gpt-4.1-mini", "gpt-4.1")
+MODEL_TIMEOUT = (5, 30)
 
 
 class Record(BaseModel):
@@ -48,6 +52,15 @@ class Question(Record):
 class Review(Record):
     actions: list[Action]
     questions: list[Question]
+    _question_issues: list[dict] = PrivateAttr(default_factory=list)
+
+    def flag_question(self, raw, reason):
+        data = raw if isinstance(raw, dict) else {}
+        issue = {"reason": reason}
+        for field in ("question", "passage"):
+            if isinstance(data.get(field), str):
+                issue[field] = data[field].strip()
+        self._question_issues.append(issue)
 
 
 class ProviderAction(Action):
@@ -91,7 +104,7 @@ def _structured_request(transcript, model, key, instructions, schema, name, stat
                 "schema": schema.model_json_schema(),
             }},
         },
-        timeout=(5, 60),
+        timeout=MODEL_TIMEOUT,
     )
     response.raise_for_status()
     payload = response.json()
@@ -152,9 +165,9 @@ def source_quote(quote, transcript, normalized_source):
 
 
 class ReviewEnvelope(Record):
-    """Keep the outer structure strict, then parse each task separately."""
+    """Keep the outer structure strict, then validate each item separately."""
     actions: list[object]
-    questions: list[Question]
+    questions: list[object]
 
 
 def validate_action(raw, transcript, normalized_source):
@@ -206,12 +219,117 @@ def validate_review(text, transcript):
     normalized_source = transcript.translate(QUOTE_MARKS)
     review = Review(
         actions=[validate_action(raw, transcript, normalized_source) for raw in envelope.actions],
-        questions=envelope.questions,
+        questions=[],
     )
-    for item in review.questions:
-        if not item.question.strip() or not item.passage.strip() or item.passage not in transcript:
-            raise ValueError("Invalid review question")
+    for raw in envelope.questions:
+        try:
+            item = Question.model_validate(raw)
+        except ValidationError:
+            review.flag_question(raw, "invalid_format")
+            continue
+        if not item.question.strip():
+            review.flag_question(raw, "missing_question")
+            continue
+        if not item.passage.strip():
+            review.flag_question(raw, "missing_passage")
+            continue
+        try:
+            item.passage = source_quote(item.passage, transcript, normalized_source)
+        except ValueError:
+            review.flag_question(raw, "unsupported_passage")
+            continue
+        review.questions.append(item)
     return review
+
+
+class RecoveryAction(ProviderAction):
+    uncertain_fields: list[Literal["task", "owner", "deadline"]]
+
+
+class RecoveryResult(Record):
+    actions: list[RecoveryAction]
+    questions: list[Question]
+    repairs: list[reviewer.Repair]
+
+
+RECOVERY_PROMPT = INSTRUCTIONS + "\n" + reviewer.QUESTION_PROMPT + """
+An extractor timed out. Independently read the full original transcript, then
+check the surviving draft if present. Return the complete corrected list, adding
+omissions and removing unsupported or withdrawn actions. Do not treat a draft as
+evidence. Include speaker names in exact quotes supporting each action and its
+fields. List each uncertain field in uncertain_fields to require human review.
+Use null for uncertain owners and deadlines. Flag task for ambiguous scope or
+recipient. For new unresolved issues use questions. Handle question_jobs only
+in repairs. Return empty arrays where there are no items."""
+
+
+def recover_extraction(stall, transcript, key, mandatory):
+    survivor = stall.survivor
+    jobs = survivor._question_issues if survivor else []
+    payload = dict(transcript=transcript, surviving_draft=survivor.model_dump() if survivor else None,
+                   question_jobs=[dict(index=i, **job) for i, job in enumerate(jobs)])
+    with stage("SOL extraction recovery", stalled=stall.stalled, model=reviewer.SOL) as stats:
+        try:
+            raw = structured_request(json.dumps(payload), reviewer.SOL, key,
+                                     instructions=RECOVERY_PROMPT, schema=RecoveryResult,
+                                     name="extraction_recovery")
+            answer = RecoveryResult.model_validate_json(raw)
+        except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise reviewer.SolFailure() from exc
+
+        info = dict(model=reviewer.SOL, status="completed", requested=0)
+        result = dict(actions=[], questions=[], reviewer=info, matching_warning=None,
+                      recovery=dict(stalled=stall.stalled, model=reviewer.SOL),
+                      question_warnings=dict(Counter(job["reason"] for job in jobs)))
+        normalized = transcript.translate(QUOTE_MARKS)
+        for item in answer.actions:
+            action = validate_action(item.model_dump(exclude={"uncertain_fields"}), transcript, normalized)
+            uncertain = set(item.uncertain_fields)
+            if action._issues:
+                uncertain.update(reviewer.FIELDS)
+            card = action.model_dump()
+            predictions = {}
+            for field in reviewer.FIELDS:
+                value = card[field]
+                if value and field != "task":
+                    try:
+                        source_quote(value, "\n".join(action.evidence),
+                                     "\n".join(action.evidence).translate(QUOTE_MARKS))
+                    except ValueError:
+                        uncertain.add(field)
+                if field in uncertain:
+                    if field != "task":
+                        card[field] = None
+                elif value:
+                    predictions[field] = dict(value=value, evidence=action.evidence,
+                                              reason="Recovered from the original transcript by SOL.")
+            if action._issues:
+                card["validation_errors"] = action._issues
+            card.update(agreement={}, match=dict(method="recovery", similarity=None),
+                        predictions=predictions, mandatory=mandatory, needs_review=mandatory or bool(uncertain),
+                        required_fields=[f for f in reviewer.FIELDS if f in uncertain])
+            result["actions"].append(card)
+
+        if jobs:
+            info["question_review"] = dict(requested=len(jobs), repaired=0, unresolved=len(jobs))
+            reviewer.apply_repairs(result, jobs, [r.model_dump() for r in answer.repairs],
+                                   transcript, source_quote, normalized)
+            stats["question_review"] = info["question_review"]
+        for item in answer.questions:
+            try:
+                quote = source_quote(item.passage, transcript, normalized)
+                if not reviewer.shares_topic(item.question, quote):
+                    raise ValueError
+            except ValueError:
+                reviewer.manual_question(result, item.model_dump())
+                warnings = result["question_warnings"]
+                warnings["unverified_recovery"] = warnings.get("unverified_recovery", 0) + 1
+                continue
+            q = dict(question=item.question, passage=quote, predicted=True)
+            if q not in result["questions"]:
+                result["questions"].append(q)
+        stats.update(cards=len(result["actions"]), flagged=sum(c["needs_review"] for c in result["actions"]))
+        return result
 
 
 @app.get("/")
@@ -247,25 +365,41 @@ def review_notes():
     key = os.getenv("OPENAI_API_KEY") or dotenv_values(ROOT / ".env").get("OPENAI_API_KEY")
     if not key:
         return jsonify(error="Add OPENAI_API_KEY to the local .env file, then retry."), 503
+    trace_id = None
+
+    def failure(message, **extra):
+        if trace_id:
+            extra["trace_id"] = trace_id
+        return jsonify(error=message, **extra), 502
+
     try:
         with workflow(key, enabled=app.config.get("TRACKER_TRACING", False),
-                      synthetic=app.config.get("SYNTHETIC_TRACE", False)) as trace_id:
+                      synthetic=app.config.get("SYNTHETIC_TRACE", False)) as trace_id, \
+                stage("Meeting outcome", architecture="D3B-3 + SOL recovery",
+                      read_timeout_s=MODEL_TIMEOUT[1], path="dual", outcome="failed") as outcome:
             mandatory = data.get("mandatory_review", False)
             with stage("Normalize transcript"):
                 extractor = extractor_for(transcript)
-            result = extract_pair(extractor, transcript, (data["model"], second_model), key,
-                                  mandatory=mandatory, weighted=weighted)
-            if targeted:
-                debate(result, transcript, (data["model"], second_model), key,
-                       structured_request, source_quote)
-            with stage("Field review", model=review_model, agreement_floor=AGREEMENT_THRESHOLD) as stats:
-                reviewed = reviewer.review_flags(
-                    result, transcript, review_model, key, mandatory,
-                    structured_request, source_quote, transcript.translate(QUOTE_MARKS))
-                info = reviewed["reviewer"]
-                stats.update(status=info["status"], requested=info["requested"],
-                             cross_card_links=len(info.get("links", [])),
-                             predicted=sum(len(a["predictions"]) for a in reviewed["actions"]))
+            try:
+                result = extract_pair(extractor, transcript, (data["model"], second_model), key,
+                                      mandatory=mandatory, weighted=weighted)
+            except ExtractorStall as stall:
+                outcome.update(path="sol_recovery", stalled=stall.stalled)
+                reviewed = recover_extraction(stall, transcript, key, mandatory)
+            else:
+                if targeted:
+                    debate(result, transcript, (data["model"], second_model), key,
+                           structured_request, source_quote)
+                with stage("Field review", model=review_model, agreement_floor=AGREEMENT_THRESHOLD) as stats:
+                    reviewed = reviewer.review_flags(
+                        result, transcript, review_model, key, mandatory,
+                        structured_request, source_quote, transcript.translate(QUOTE_MARKS))
+                    info = reviewed["reviewer"]
+                    if "question_review" in info:
+                        stats["question_review"] = info["question_review"]
+                    stats.update(status=info["status"], requested=info["requested"],
+                                 cross_card_links=len(info.get("links", [])),
+                                 predicted=sum(len(a["predictions"]) for a in reviewed["actions"]))
             with stage("Duplicate screening", model=duplicate_model) as stats:
                 output = (hybrid.reconcile(reviewed, transcript, key, structured_request, duplicate_model,
                                            graph_budget=(app.config.get("GRAPH_CONTEXT_BUDGET")
@@ -290,13 +424,20 @@ def review_notes():
                         action["deadline_display"] = display
                 if trace_id:
                     output["trace_id"] = trace_id
-                return jsonify(output)
+                response = jsonify(output)
+                if trace_id:
+                    record_outcome(outcome, output, stats)
+                return response
+    except reviewer.SolFailure:
+        return failure("System error: SOL could not complete the review. "
+                       "Extraction stopped. Your notes are unchanged. Please retry.",
+                       code="SOL_FAILED")
     except requests.HTTPError as error:
-        return jsonify(error=f"OpenAI returned HTTP {error.response.status_code}. Check model access, API key and quota."), 502
+        return failure(f"OpenAI returned HTTP {error.response.status_code}. Check model access, API key and quota.")
     except (ValueError, KeyError, TypeError, AttributeError):
-        return jsonify(error="The response failed validation. Check the notes and retry."), 502
+        return failure("The response failed validation. Check the notes and retry.")
     except requests.RequestException:
-        return jsonify(error="Could not reach OpenAI. Retry the request."), 502
+        return failure("Could not reach OpenAI. Retry the request.")
 
 
 if __name__ == "__main__":

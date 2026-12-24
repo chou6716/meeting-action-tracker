@@ -44,6 +44,26 @@ def review(page, url):
     page.locator("#extract").click()
     expect(rows).to_have_count(0)
     expect(page.locator("#count")).to_have_text("No action items found.")
+    # Exercise both trace links with local responses and preserve previous results.
+    page.locator("#model").select_option("gpt-4.1-mini")
+    trace_ids = ["trace_" + "1" * 32, "trace_" + "2" * 32]
+
+    def answer(route):
+        if len(trace_ids) == 2:
+            route.fulfill(json=dict(actions=[], questions=[], trace_id=trace_ids.pop(0),
+                                    manual_questions=["Verify the date?"],
+                                    question_warnings={"unsupported_passage": 1}))
+        else:
+            route.fulfill(status=502, json=dict(error="System error", trace_id=trace_ids.pop(0)))
+
+    page.route("**/extract", answer)
+    for number in ("1", "2"):
+        page.locator("#extract").click()
+        link = page.locator("#trace-link")
+        expect(link).to_be_visible()
+        expect(link).to_have_attribute("href", "https://platform.openai.com/traces/trace?trace_id=trace_" + number * 32)
+        expect(page.locator("#questions")).to_contain_text("Verify the date?")
+    expect(page.locator("#feedback")).to_have_text("System error")
     assert not errors, errors
 
 

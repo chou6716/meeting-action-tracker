@@ -48,7 +48,9 @@ The development suite now has 48 meetings and 59 expected commitments. Six refer
 
 ## Current system design
 
-The current live browser default is [D3B with up to three rounds](evals/D3B.md), followed by Extended Sol and [Graph 10K Luna review](evals/GRAPH_BATCHING.md). Turning off field review leaves duplicate review independently selectable. API callers opt in through `review_model`. An extractor failure or invalid review question can still fail the meeting. Individual task errors are recoverable. In the current implementation, validation errors flag all fields on the affected card for Agent 3 when enabled.
+The private MVP uses [D3B-3 with SOL recovery](evals/SOL_RECOVERY.md) and [Graph 10K](evals/GRAPH_BATCHING.md). The optional field reviewer and duplicate reviewer can be selected independently. Timeout recovery and unsupported question repair always use GPT-6.2 SOL. When both jobs involve SOL, ordinary field review and question repair share one request.
+
+If either extractor times out, SOL rereads the original transcript with any surviving draft, checks omissions and returns a corrected list. This path skips pair matching and debate. The app verifies source passages, marks predictions and routes uncertain fields to human confirmation. If SOL cannot determine a question, the unverified draft appears separately for manual inspection. A technical failure of SOL recovery or adjudication stops the current request with a system error. Other extractor failures such as authentication errors still stop extraction.
 
 ### Targeted debate
 
@@ -65,8 +67,24 @@ flowchart TD
     T[Original meeting transcript] --> N[NLTK normalization]
     N --> A[Extractor A · GPT-4.1 mini]
     N --> B[Extractor B · GPT-4.1]
-    A --> V[Validate fields and restore original quotes]
-    B --> V
+    A --> ST{Extractor outcome}
+    B --> ST
+    ST -->|Both returned| V[Validate fields and restore original quotes]
+    ST -->|Timeout| SR[SOL reads original notes and any surviving draft]
+    ST -->|Other failure| ERR[Stop request and keep notes for retry]
+    SR --> SV[Validate recovered predictions and flag uncertain fields]
+    SV --> D
+    SR -->|Technical failure| ERR
+    V -->|Valid questions| O
+    V -->|Unsupported questions| QR[SOL verifies questions against the transcript]
+    SR -->|Question jobs in recovery| QC{Repair supported?}
+    QR --> QC
+    QC -->|Yes| PQ[Label predicted question]
+    QC -->|No| HQ[Show unverified draft for human review]
+    HQ --> O
+    PQ --> O
+    QR -->|Technical failure| ERR
+    S -->|SOL technical failure| ERR
     V --> E{Unique exact task match?}
     E -->|Yes| F[Compare task, owner and deadline votes]
     E -->|No| W{Unique pair with cosine ≥ 0.85 and weighted score ≥ 0.80?}

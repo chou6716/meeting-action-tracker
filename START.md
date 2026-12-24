@@ -19,6 +19,8 @@ python app.py
 
 Open [the local tracker](http://127.0.0.1:56118/). Choose a live extractor in Engineering Lab. Use synthetic notes. Live mode sends the transcript to OpenAI and incurs charges. Two extractors may debate up to three rounds. Sol reviews unresolved fields and Luna reviews duplicate candidates in one or more Graph 10K batches. The allowance uses a conservative byte estimate. Check results for omissions, incorrect assignments and duplicates before copying.
 
+A model request uses a 5-second connection timeout and a 30-second read timeout. These apply per request. SOL handles extractor timeouts and unverified questions even when optional field review is off. Check predicted values and manual questions against the original notes. If SOL fails, the app stops the current extraction and keeps the notes available for retry. The trace link opens the latest live request.
+
 Running app.py enables OpenAI tracing for live runs. Set OPENAI_AGENTS_DISABLE_TRACING=1 before launch to disable export. Stop with Ctrl+C. This local development server has no user authentication and is intended for use on this computer only.
 
 [Project and evaluation reports](https://github.com/chou6716/meeting-action-tracker)

@@ -8,9 +8,19 @@ from deadline_cues import has_deadline_cue
 from tracker_tracing import stage
 from concurrent.futures import ThreadPoolExecutor
 import requests
-
+from urllib3.exceptions import ReadTimeoutError
 from evals.routing import field_agreement, requires_human_review
 from matching import semantic_candidates, weighted_score, WEIGHTED_THRESHOLD
+
+
+class ExtractorStall(Exception):
+    """The completed extractor draft, if any, is context for SOL only."""
+
+    def __init__(self, stalled, survivor):
+        super().__init__("Extractor timeout")
+        self.stalled = stalled
+        self.survivor = survivor
+
 
 
 def normalize(value, field):
@@ -151,7 +161,9 @@ def compare_reviews(reviews, transcript, mandatory=False, key=None, weighted=Fal
         for question in review.questions:
             if question.model_dump() not in questions:
                 questions.append(question.model_dump())
+    issues = Counter(q["reason"] for review in reviews for q in review._question_issues)
     return {"actions": actions, "questions": questions, "matching_warning": warning,
+            "question_warnings": dict(issues),
             "weighted_matching": weighted, "candidate_checks": checks}
 
 
@@ -159,16 +171,32 @@ def extract_pair(extract, transcript, models, key, mandatory=False, weighted=Fal
     def worker(label, model):
         with stage(label, model=model) as stats:
             review = extract(transcript, model, key)
-            stats.update(actions=len(review.actions), invalid=sum(bool(a._issues) for a in review.actions))
+            stats.update(actions=len(review.actions), invalid=sum(bool(a._issues) for a in review.actions),
+                         invalid_questions=len(review._question_issues),
+                         question_issues=dict(Counter(q["reason"] for q in review._question_issues)))
             return review
 
     with stage("Parallel extraction"), ThreadPoolExecutor(max_workers=2) as executor:
         futures = [executor.submit(copy_context().run, worker, label, model)
                    for label, model in zip(("Extractor A", "Extractor B"), models)]
-        reviews = [future.result() for future in futures]
+        reviews, stalled = [], []
+        for label, future in zip(("A", "B"), futures):
+            try:
+                reviews.append(future.result())
+            except requests.Timeout:
+                stalled.append(label)
+            except requests.ConnectionError as exc:
+                # requests wraps a timeout while streaming the response body.
+                if not exc.args or not isinstance(exc.args[0], ReadTimeoutError):
+                    raise
+                stalled.append(label)
+        if stalled:
+            raise ExtractorStall(stalled, reviews[0] if reviews else None)
     with stage("Match tasks and compare fields", cosine_floor=matching.SIMILARITY_THRESHOLD,
                weighted_floor=WEIGHTED_THRESHOLD if weighted else None) as stats:
         result = compare_reviews(reviews, transcript, mandatory, key=key, weighted=weighted)
+        if result["question_warnings"]:
+            result["_question_jobs"] = [q for review in reviews for q in review._question_issues]
         matches = [a["match"] for a in result["actions"]]
         # Numeric diagnostics only. Never export votes, evidence or task text.
         stats["cards"] = [

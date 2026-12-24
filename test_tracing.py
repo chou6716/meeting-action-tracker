@@ -119,6 +119,20 @@ class ReviewMetricTests(unittest.TestCase):
 
 
 class TracingTests(unittest.TestCase):
+    def test_repair_and_manual_drafts_are_separate_from_card_flags(self):
+        output = dict(reviewer=dict(question_review=dict(requested=3, repaired=1, unresolved=2)),
+                      manual_questions=["sensitive draft"])
+        stats = {}
+        tracker_tracing.record_outcome(stats, output, dict(human_review=0))
+        self.assertEqual(stats["outcome"], "recovered")
+        self.assertEqual(stats["manual_questions"], 1)
+        self.assertEqual(stats["unresolved_drafts"], 2)
+        self.assertEqual(stats["human_review_cards"], 0)
+        self.assertNotIn("sensitive", json.dumps(stats))
+        output["deduplication"] = dict(status="unavailable")
+        tracker_tracing.record_outcome(stats, output, dict(human_review=0))
+        self.assertEqual(stats["outcome"], "degraded")
+
     @patch.dict(os.environ, {"OPENAI_API_KEY": "offline-dummy"})
     def test_parallel_spans_without_content(self):
         from agents import tracing
@@ -154,8 +168,31 @@ class TracingTests(unittest.TestCase):
             response = example()
             split = len(records)
             five = five_card_example()
+            end = len(records)
+            import requests
+            with patch.dict(app.app.config, TRACKER_TRACING=True, SYNTHETIC_TRACE=True), \
+                    patch("app.extract", side_effect=requests.ReadTimeout("private notes")), \
+                    patch("app.structured_request") as sol:
+                sol.return_value = json.dumps(dict(actions=[], questions=[], repairs=[]))
+                recovered = app.app.test_client().post("/extract", json=SAMPLE)
+                sol.side_effect = requests.Timeout("private key")
+                failed = app.app.test_client().post("/extract", json=SAMPLE)
+        self.assertEqual(recovered.status_code, 200)
+        self.assertEqual(failed.status_code, 502)
+        self.assertEqual(failed.json["code"], "SOL_FAILED")
+        outcomes = {s["trace_id"]: s["span_data"]["data"] for s in records
+                    if s["span_data"]["name"] == "Meeting outcome"}
+        self.assertEqual(outcomes[response.json["trace_id"]]["outcome"], "success")
+        success = outcomes[recovered.json["trace_id"]]
+        self.assertEqual(success["stalled"], ["A", "B"])
+        self.assertEqual(success["outcome"], "recovered")
+        self.assertTrue(success["extractor_recovery"])
+        failure = outcomes[failed.json["trace_id"]]
+        self.assertEqual(failure["outcome"], "failed")
+        self.assertEqual(failure["error_type"], "SolFailure")
+        self.assertNotIn("private", json.dumps(records[end:]))
         self.assertEqual(five.status_code, 200)
-        extra = records[split:]
+        extra = records[split:end]
         records = records[:split]
         final, = [r["span_data"]["data"] for r in extra if r["span_data"]["name"] == "Prepare results"]
         self.assertEqual(final["cards"], 5)

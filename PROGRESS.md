@@ -1,6 +1,6 @@
 # Development handoff
 
-The local web app and two-extractor workflow are implemented. Start with [setup](RUN.md), [the architecture](PROJECT.md#current-system-design) and [the comparison](evals/RESULTS.md). Earlier lessons in the project plan describe the build sequence. The current app always uses two extractors in live mode.
+The local web app and two-extractor workflow are implemented. Start with [setup](RUN.md), [the architecture](PROJECT.md#current-system-design) and [the recovery comparison](evals/SOL_RECOVERY.md). Earlier lessons in the project plan describe the build sequence. The current app always uses two extractors in live mode.
 
 ## Current checkpoint
 
@@ -52,4 +52,4 @@ The Prepare results span counts final cards after consolidation. A card with mul
 
 ## Next lesson
 
-Lesson 23B checks the frozen [private MVP](evals/SEQUENTIAL_MVP.md) on independent holdout meetings. Keep the [release policy](evals/RELEASE_POLICY.md) unchanged. The development review rate of 7.73% has a pilot exception only. Record unflagged owner errors, duplicates and omissions alongside aggregate metrics. Use the [manual evaluator](RUN.md#review-a-release-candidate) and document sample limitations before deciding readiness. Confirm participants, trace retention and spending limits before deployment.
+The private MVP now includes SOL recovery. The [500-meeting comparison](evals/SOL_RECOVERY.md) met the measured aggregate gates for the candidate. The [release policy](evals/RELEASE_POLICY.md) is unchanged. Inspect [recovery traces](RUN.md#openai-traces) and review the local UX before supervised user acceptance testing. Assess time saved, incorrect approvals, overlooked questions and missing commitments. Confirm participants, trace retention and spending limits before deployment.
