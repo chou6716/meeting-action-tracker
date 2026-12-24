@@ -1,6 +1,6 @@
-# Targeted debate with a five-round limit (D3B)
+# Targeted debate with a three-round limit (D3B)
 
-The selected default prioritizes fewer flagged cards and fewer Sol calls at the observed cost in task precision. The previous [Extended Sol + Luna checkpoint](https://github.com/chou6716/meeting-action-tracker/tree/48a907a47c1f91ec8284dea15403603886529e53) remains available.
+The private MVP now caps debate at three rounds to bound time spent on persistent disagreements. Earlier escalation can increase Sol calls. Both extractors can still agree on a wrong owner or omit a task. Keep human approval before export. The paired trial below predates Graph 10K and does not establish the new P95. The previous [Extended Sol + Luna checkpoint](https://github.com/chou6716/meeting-action-tracker/tree/48a907a47c1f91ec8284dea15403603886529e53) remains available.
 
 ## Paired development experiment
 

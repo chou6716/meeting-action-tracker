@@ -17,7 +17,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open [the local tracker](http://127.0.0.1:56118/). Choose a live extractor in Engineering Lab. Use synthetic notes. Live mode sends the transcript to OpenAI and incurs charges. Two extractors may debate up to five rounds. Sol reviews unresolved fields and Luna reviews duplicate candidates in one or more Graph 10K batches. The allowance uses a conservative byte estimate. Check results for omissions, incorrect assignments and duplicates before copying.
+Open [the local tracker](http://127.0.0.1:56118/). Choose a live extractor in Engineering Lab. Use synthetic notes. Live mode sends the transcript to OpenAI and incurs charges. Two extractors may debate up to three rounds. Sol reviews unresolved fields and Luna reviews duplicate candidates in one or more Graph 10K batches. The allowance uses a conservative byte estimate. Check results for omissions, incorrect assignments and duplicates before copying.
 
 Running app.py enables OpenAI tracing for live runs. Set OPENAI_AGENTS_DISABLE_TRACING=1 before launch to disable export. Stop with Ctrl+C. This local development server has no user authentication and is intended for use on this computer only.
 

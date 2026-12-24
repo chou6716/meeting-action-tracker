@@ -54,21 +54,31 @@ class DebateTests(unittest.TestCase):
         self.assertEqual(card["agreement"]["owner"]["original"]["votes"], ["Nina", "Omar"])
         self.assertFalse(card["needs_review"])
 
-    def test_exchange_and_fifth_round_consensus(self):
+    def test_exchange_and_third_round_consensus(self):
         def reply(d):
             if d["round"] > 1:
                 self.assertEqual(d["peer_previous"]["0"]["challenge"], str(1 - d["role"]))
             return [self.vote(challenge=str(d["role"]),
-                              owner="Nina" if d["round"] < 5 and d["role"] else "Omar")]
+                              owner="Nina" if d["round"] < 3 and d["role"] else "Omar")]
         result = self.run_case(reply, mandatory_review=True)
-        self.assertEqual(result["debate"]["rounds"], 5)
+        self.assertEqual(result["debate"]["rounds"], 3)
         self.assertEqual(result["debate"]["remaining"], 0)
         self.assertTrue(result["actions"][0]["needs_review"])
         self.assertEqual(self.sol, [])
 
+    def test_persistent_disagreement_escalates_after_three_rounds(self):
+        result = self.run_case(lambda d: [self.vote(owner=("Nina", "Omar")[d["role"]])])
+        self.assertEqual(result["debate"]["rounds"], 3)
+        self.assertEqual(result["debate"]["status"], "limit")
+        self.assertEqual(len(self.calls), 6)
+        self.assertEqual(len(self.sol), 1)
+        self.assertEqual(self.sol[0]["items"][0]["fields"], ["owner"])
+
     def test_bad_evidence_cannot_bypass_sol(self):
         result = self.run_case(lambda d: [self.vote(evidence=["invented"])])
-        self.assertEqual(len(self.calls), 10)
+        self.assertEqual(sorted(d["round"] for d in self.calls), [1, 1, 2, 2, 3, 3])
+        self.assertEqual(result["debate"]["max_rounds"], 3)
+        self.assertEqual(len(self.sol), 1)
         self.assertEqual(result["debate"]["status"], "limit")
         self.assertEqual(self.sol[0]["items"][0]["fields"], ["owner"])
         self.assertTrue(result["actions"][0]["needs_review"])

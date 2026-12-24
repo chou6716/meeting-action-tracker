@@ -6,7 +6,7 @@ Turn meeting notes into editable tasks and unresolved questions. Compare two mod
 
 ## Architecture checkpoints
 
-**D3B with up to five debate rounds and [Graph 10K](evals/GRAPH_BATCHING.md)** is the live browser default. Luna reviews small requests together. For larger requests the app packs related cards into batches and checks for conflicting decisions before merging. The extractors exchange disputed predictions before conditional Sol and Luna review. On 48 development meetings this reduced Sol calls from 16 to 4 and flagged cards from one to zero. Task precision fell from 100% to 96.67%. See the [D3B benchmark](evals/D3B.md).
+**D3B with up to three debate rounds and [Graph 10K](evals/GRAPH_BATCHING.md)** is the live browser default. Luna reviews small requests together. For larger requests the app packs related cards into batches and checks for conflicting decisions before merging. The extractors exchange disputed predictions before conditional Sol and Luna review. The [sequential live benchmark](evals/SEQUENTIAL_MVP.md) informed the private MVP decision. Three rounds matched five-round recall at 97.18% and reduced pooled P95 latency from 14.23 to 11.07 seconds. The pilot accepts a 7.73% review rate against a 5% target.
 
 **Extended Sol + Luna** was the previous default. Sol compares all draft cards when a field needs review. Luna checks supported relationships, including accepted reassignments and deadline corrections. If no field triggers Sol, a low-similarity duplicate can still escape both reviewers.
 

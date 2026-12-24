@@ -48,13 +48,13 @@ The development suite now has 48 meetings and 59 expected commitments. Six refer
 
 ## Current system design
 
-The current live browser default is [D3B with up to five rounds](evals/D3B.md), followed by Extended Sol and [Graph 10K Luna review](evals/GRAPH_BATCHING.md). Turning off field review leaves duplicate review independently selectable. API callers opt in through `review_model`. An extractor failure or invalid review question can still fail the meeting. Individual task errors are recoverable. In the current implementation, validation errors flag all fields on the affected card for Agent 3 when enabled.
+The current live browser default is [D3B with up to three rounds](evals/D3B.md), followed by Extended Sol and [Graph 10K Luna review](evals/GRAPH_BATCHING.md). Turning off field review leaves duplicate review independently selectable. API callers opt in through `review_model`. An extractor failure or invalid review question can still fail the meeting. Individual task errors are recoverable. In the current implementation, validation errors flag all fields on the affected card for Agent 3 when enabled.
 
 ### Targeted debate
 
 Each round uses two parallel calls to the selected extractors. Only tied fields and unmatched tasks enter debate. Each model sees both initial proposals, the original transcript, locked task names and the prior round of votes for remaining disputes. The app verifies source quotes and field presence. Two valid keep votes must agree on disputed fields. Two drop votes can remove only a one-sided task. Original votes remain available in review details.
 
-Stop on consensus, an unavailable debate call or the five-round cap. Unresolved flags continue to Sol when enabled. Mandatory confirmation still applies to retained cards. A shared omission cannot trigger debate.
+Stop on consensus, an unavailable debate call or the three-round cap. Unresolved flags continue to Sol when enabled. Mandatory confirmation still applies to retained cards. A shared omission cannot trigger debate.
 
 ### Action routing
 
@@ -79,7 +79,7 @@ flowchart TD
     J --> B1{Weighted mode and disputed cards?}
     B1 -->|Yes| B2[Both extractors exchange votes with the full transcript]
     B2 --> B3[Lock validated consensus and remove agreed one-sided drops]
-    B3 --> B4{Still disputed and under five rounds?}
+    B3 --> B4{Still disputed and under three rounds?}
     B4 -->|Yes| B2
     B4 -->|No| Y
     B2 -->|Provider failure| Y
