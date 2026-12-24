@@ -24,7 +24,13 @@ class RepeatTests(unittest.TestCase):
         self.assertEqual(row["status"], 200)
         debate.assert_called_once()
         self.assertEqual(reconcile.call_args.args[4], "gpt-6-luna")
-        self.assertEqual(reconcile.call_args.kwargs["graph_budget"], 10000)
+        self.assertEqual(reconcile.call_args.kwargs["graph_budget"].limit, app.app.config["LUNA_CONTEXT_TOKENS"] * 35 // 100)
+
+    def test_luna_long_context_pricing(self):
+        for tokens, factor in [(272000, 1), (272001, 2)]:
+            usage = dict(input_tokens=tokens, input_tokens_details=dict(cached_tokens=100), output_tokens=40)
+            cost = factor * ((tokens - 100) * 0.10 + 1) + (20 if factor == 1 else 30)
+            self.assertAlmostEqual(measure("gpt-6-luna", usage), cost / 1_000_000)
 
     def test_usage(self):
         usage = {"input_tokens": 100, "input_tokens_details": {"cached_tokens": 20}, "output_tokens": 5}

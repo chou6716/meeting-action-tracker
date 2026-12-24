@@ -12,6 +12,7 @@ On Windows PowerShell, activate with ` .\.venv\Scripts\Activate.ps1`. On macOS o
 
 ```sh
 python -m pip install -r requirements.txt
+python token_budget.py
 python -m unittest -v test_extraction
 python evals/routing.py
 python app.py
@@ -43,7 +44,13 @@ python -m unittest discover -q
 python evals/routing.py
 ```
 
-For the previous compound-policy hybrid, run `git worktree add --detach ../tracker-compound 85857ee` from the tracker repository. Run the same checks inside that directory using the activated environment. Your main checkout stays on D3B with Graph 10K. See the [comparison](evals/CROSS_CARD_STRESS.md). The tests use simulated provider responses. The original live runs and private credentials are excluded from Git.
+For the previous compound-policy hybrid, run `git worktree add --detach ../tracker-compound 85857ee` from the tracker repository. Run the same checks inside that directory using the activated environment. The current app uses D3B with percentage-based Luna batches. See the [comparison](evals/CROSS_CARD_STRESS.md). The tests use simulated provider responses. The original live runs and private credentials are excluded from Git.
+
+## Luna context allowance
+
+Set LUNA_CONTEXT_TOKENS in the server environment before launch when the deployment window changes. The default comes from the [Luna model specification](https://developers.openai.com/api/docs/models/gpt-6-luna). There is no automatic provider discovery. Each request subtracts a five percentage point margin from the 40% target and rounds down. A 1,050,000-token window gives 367,500 tokens. This is an experimental scheduling policy.
+
+Run python token_budget.py during setup to warm the local o200k_base vocabulary. The estimate includes the prompt, schema, 256 framing tokens, serialized batch with the entire transcript, and 96 reserved output tokens per card. Actual usage can differ. Missing vocabulary selects a conservative UTF-8 byte estimate without downloading anything during extraction. Restart after vocabulary setup. Check estimator, context_window_tokens, budget_percent, budget and unscheduled_cards in Duplicate screening. Duplicate batch shows the estimated remaining allowance. Unfit pairs still go to human review. Luna inputs above 272,000 tokens can incur higher rates.
 
 ## Live extraction
 
@@ -63,6 +70,7 @@ cd meeting-action-tracker
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python token_budget.py
 python -m unittest -v test_extraction
 codex
 ```
@@ -97,7 +105,7 @@ The paid command `python evals/paired.py --live --normalization --suite expanded
 
 ## Duplicate checking
 
-Engineering Lab defaults to weighted matching with D3B, conditional Sol field review and Luna duplicate review. Weighted matching enables targeted debate unless the API caller sends `targeted_debate: false`. Embedding-only mode defaults to no debate. Debate uses the selected extractor models for up to three rounds of two requests each. Disabling Sol alone leaves debate enabled. Inspect Targeted debate spans for round number, disputed cards, remaining disputes and cumulative drops. See [benchmark and limitations](evals/D3B.md). Select the local Jaccard 0.85 option to avoid duplicate-stage API calls. Live Luna mode uses Graph 10K. Each review includes the transcript. Oversized requests can incur several model calls. Inspect batch_count, calls, overlapping_cards and failed_batches in Duplicate screening. Run `python evals/batch_evals.py --limit 10000` for a free simulation. The [experiment report](evals/GRAPH_BATCHING.md) explains the allowance and fallback behavior. Set the API key only on the server.
+Engineering Lab defaults to weighted matching with D3B, conditional Sol field review and Luna duplicate review. Weighted matching enables targeted debate unless the API caller sends `targeted_debate: false`. Embedding-only mode defaults to no debate. Debate uses the selected extractor models for up to three rounds of two requests each. Disabling Sol alone leaves debate enabled. Inspect Targeted debate spans for round number, disputed cards, remaining disputes and cumulative drops. See [benchmark and limitations](evals/D3B.md). Select the local Jaccard 0.85 option to avoid duplicate-stage API calls. Live Luna mode uses a 35% scheduling allowance. Each review includes the transcript. Oversized requests can incur several model calls. Inspect batch_count, calls, overlapping_cards and failed_batches in Duplicate screening. Run `python evals/batch_evals.py --limit 10000` for a free replay of the previous byte budget. The [experiment report](evals/GRAPH_BATCHING.md) explains the allowance and fallback behavior. Set the API key only on the server.
 
 For the same configuration on POST `/extract`, set `weighted_matching` to true, `review_model` to `gpt-6.2-sol` and `hybrid_model` to `gpt-6-luna` (default when omitted). A null `hybrid_model` selects Jaccard. The older paired and repeat scripts explicitly select local mode for historical comparisons.
 

@@ -32,9 +32,9 @@ article details p{margin:8px 0}.required{color:#922b24;background:#fff2ec;paddin
 <label>Duplicate check<select id="duplicate-mode">
 <option value="">Jaccard 85% (local)</option>
 <option value="gpt-6.2-sol">Hybrid with Sol (experiment)</option>
-<option value="gpt-6-luna" selected>Hybrid with Luna (Graph 10K, cosine 75%)</option>
+<option value="gpt-6-luna" selected>Hybrid with Luna (35% context, cosine 75%)</option>
 </select></label>
-<small>Luna reviews compatible pairs at 75% similarity or higher, compound tasks and linked cards. Graph 10K splits large reviews into multiple paid requests. Each includes the transcript.</small>
+<small>Luna reviews compatible pairs at 75% similarity or higher, compound tasks and linked cards. Each batch targets up to 35% of Luna’s context window, including the transcript and an output reserve. Large reviews can trigger multiple paid calls and higher long-input rates.</small>
 <label><input id="mandatory-review" type="checkbox" style="width:auto;display:inline"> Require human confirmation</label>
 <p><small>Sample mode uses saved results. Live extraction sends the transcript to two extractors. Weighted matching lets them debate disputed cards for up to three rounds, with two additional requests per round. Matching and duplicate screening may use embeddings. An enabled reviewer receives the notes and flagged tasks once if needed. Live tracing records timing, routing and counts in OpenAI Traces. API charges may apply.</small></p></details>
 <button id="extract">Extract action items</button>

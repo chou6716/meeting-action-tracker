@@ -42,6 +42,8 @@ def measure(model, usage):
         writes = details.get("cache_write_tokens_details") or {}
         total += 0.50 * writes.get("ttl_30m_tokens", 0) + 3 * writes.get("ttl_12h_tokens", 0)
     if model == "gpt-6-luna":
+        if inp > 272_000:
+            total = (2 * ((inp - cached) * a + cached * b) + 1.5 * output * c)
         writes = (usage.get("input_tokens_details") or {}).get("cache_write_tokens_details") or {}
         total += 0.025 * sum(writes.values())
     return total / 1_000_000
@@ -140,9 +142,12 @@ def main():
               "prompt_sha256": hashlib.sha256(app.INSTRUCTIONS.encode()).hexdigest(),
               "rates": RATES, "repeats": args.repeats, "cases": cases}
     if args.mvp:
+        window = app.luna_window()
         config.update(revision=subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-            hybrid_model=hybrid_model, graph_budget=app.app.config["GRAPH_CONTEXT_BUDGET"],
+            hybrid_model=hybrid_model, graph_budget=window.limit,
+            graph_context_tokens=window.context_tokens,
+            graph_percent=window.percent,
             debate_rounds=debate.MAX_ROUNDS, suite="mvp-development")
     (folder / "config.json").write_text(json.dumps(config, indent=2), encoding="utf8")
     print(folder, flush=True)

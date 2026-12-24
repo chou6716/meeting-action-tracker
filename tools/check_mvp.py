@@ -19,7 +19,7 @@ def review(page, url):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(url)
-    expect(page.locator("#duplicate-mode option:checked")).to_contain_text("Graph 10K")
+    expect(page.locator("#duplicate-mode option:checked")).to_contain_text("35% context")
     page.locator("#sample").select_option("confirmed-and-unresolved")
     page.locator("#extract").click()
     expect(page.locator("#questions")).to_contain_text("Was publishing the recording approved?")
@@ -73,9 +73,9 @@ def main(channel):
         package.extractall(folder)
         root = Path(folder) / "meeting-action-tracker"
         sys.path.insert(0, str(root))
-        from app import app
+        from app import app, luna_window
         assert Path(app.root_path).resolve() == root.resolve()
-        assert app.config["GRAPH_CONTEXT_BUDGET"] == 10_000
+        assert luna_window().limit == app.config["LUNA_CONTEXT_TOKENS"] * 35 // 100
         with patch.dict(os.environ, OPENAI_API_KEY=""), patch(
                 "requests.post", side_effect=AssertionError("Provider calls forbidden")) as post:
             result = app.test_client().post("/extract", json={

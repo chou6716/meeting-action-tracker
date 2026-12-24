@@ -92,6 +92,7 @@ class HybridTests(unittest.TestCase):
         self.embed.assert_called_once()
         request.assert_not_called()
 
+    @patch.dict(app.app.config, LUNA_CONTEXT_TOKENS=100_000)
     def test_luna_default(self):
         with patch.dict("os.environ", {"OPENAI_API_KEY": "dummy"}), patch(
             "app.extract_pair", return_value=dict(actions=self.cards())
@@ -101,7 +102,9 @@ class HybridTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(call.call_args.args[1], dedup.MODEL)
             batch = response.json["deduplication"]["batching"]
-            self.assertEqual((batch["budget"], batch["calls"]), (10_000, 1))
+            self.assertEqual((batch["budget"], batch["calls"]), (35_000, 1))
+            self.assertEqual(batch["budget_percent"], 35)
+            self.assertEqual(batch["context_window_tokens"], 100_000)
 
     @patch("matching.embed_tasks")
     @patch("matching.cosine_similarity")

@@ -14,10 +14,11 @@ Activate with `.\.venv\Scripts\Activate.ps1` on Windows or `source .venv/bin/act
 
 ```sh
 python -m pip install -r requirements.txt
+python token_budget.py
 python app.py
 ```
 
-Open [the local tracker](http://127.0.0.1:56118/). Choose a live extractor in Engineering Lab. Use synthetic notes. Live mode sends the transcript to OpenAI and incurs charges. Two extractors may debate up to three rounds. Sol reviews unresolved fields and Luna reviews duplicate candidates in one or more Graph 10K batches. The allowance uses a conservative byte estimate. Check results for omissions, incorrect assignments and duplicates before copying.
+Open [the local tracker](http://127.0.0.1:56118/). Choose a live extractor in Engineering Lab. Use synthetic notes. Live mode sends the transcript to OpenAI and incurs charges. Two extractors may debate up to three rounds. Sol reviews unresolved fields and Luna reviews duplicate candidates in batches sized to 35% of the configured Luna context window. The setup command caches the tokenizer vocabulary. Missing vocabulary triggers conservative UTF-8 byte counting. Check results for omissions, incorrect assignments and duplicates before copying.
 
 A model request uses a 5-second connection timeout and a 30-second read timeout. These apply per request. SOL handles extractor timeouts and unverified questions even when optional field review is off. Check predicted values and manual questions against the original notes. If SOL fails, the app stops the current extraction and keeps the notes available for retry. The trace link opens the latest live request.
 

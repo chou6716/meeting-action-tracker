@@ -12,7 +12,7 @@ from batch_reconciliation import review_batches
 from evals.batch_evals import fixed_vectors, run
 from graph_batching import partition
 from hybrid import Plan
-from token_budget import Budget
+from token_budget import Budget, LunaWindow
 
 
 def payload(edges):
@@ -99,6 +99,44 @@ class BatchTests(unittest.TestCase):
             self.assertEqual(blocked, set() if succeeds else {0,1})
             self.assertEqual(len(seen), 2)
             self.assertEqual(info["batching"]["retry_count"], 1)
+
+    def test_dynamic_window_and_safety_margin(self):
+        self.assertEqual(LunaWindow().limit, 367_500)
+        self.assertEqual(LunaWindow(100_003).limit, 35_001)
+        for invalid in (0, -5, 1.1, True):
+            with self.assertRaises(ValueError):
+                LunaWindow(invalid)
+        with self.assertRaises(ValueError):
+            LunaWindow(margin_points=40)
+
+    @patch("token_budget.local_encoding", return_value=None)
+    def test_offline_fallback_and_exact_fit(self, _):
+        pair = payload([(0, 1)])
+        pair["transcript"] = "Meeting notes. " * 2000
+        old = Budget.for_request(10_000, "prompt", Plan)
+        self.assertEqual(partition(pair, old)[1], {0, 1})
+        budget = Budget.for_request(LunaWindow(), "prompt", Plan)
+        self.assertEqual(budget.estimator, "utf8_upper_bound")
+        needed = budget.required(pair)
+        self.assertLess(needed, budget.limit)
+        for n, blocked in [(needed, set()), (needed - 1, {0, 1})]:
+            window = LunaWindow((100 * n + 34) // 35)
+            test = Budget.for_request(window, "prompt", Plan)
+            self.assertEqual(test.limit, n)
+            self.assertEqual(partition(pair, test)[1], blocked)
+
+    @patch("token_budget.local_encoding")
+    def test_estimate_includes_transcript_and_output(self, local):
+        enc = local.return_value
+        enc.name = "stub"
+        enc.encode_ordinary.side_effect = lambda s: s.split()
+        pair = payload([(0, 1)])
+        pair["transcript"] = "Meeting notes <|endoftext|>"
+        budget = Budget.for_request(LunaWindow(), "sample prompt", Plan)
+        self.assertEqual(budget.estimator, "stub")
+        self.assertEqual(budget.required(pair), budget.overhead +
+                         len(json.dumps(pair, ensure_ascii=False).split()) + 2 * 96)
+        self.assertIn(pair["transcript"], enc.encode_ordinary.call_args.args[0])
 
     def test_minimum_request_cannot_fit(self):
         data = payload([(0,1)])

@@ -32,13 +32,21 @@ def review_batches(payload, budget, send, schema, info):
         budget=budget.limit, unscheduled_cards=len(blocked), retry_count=0,
         conflicting_decisions=0, conflict_calls=0, failed_batches=0, calls=0, failure_counts={},
         peak_token_allowance=0)
+    if budget.window:
+        stats.update(context_window_tokens=budget.window.context_tokens,
+                     budget_percent=budget.window.percent, estimator=budget.estimator,
+                     target_percent=budget.window.target_percent, margin_points=budget.window.margin_points,
+                     reserved_output_per_card=budget.per_card_output)
     all_edges = set(payload["candidate_pairs"])
 
     def ask(batch, conflict=False):
         allowance = budget.required(batch)
         stats["peak_token_allowance"] = max(stats["peak_token_allowance"], allowance)
         with stage("Duplicate batch", cards=len(batch["cards"]), pairs=len(batch["candidate_pairs"]),
-                   token_allowance=allowance, conflict=conflict) as span:
+                   token_allowance=allowance, budget=budget.limit, estimator=budget.estimator,
+                   remaining_allowance=budget.limit - allowance,
+                   reserved_output_tokens=budget.per_card_output * len(batch["cards"]),
+                   conflict=conflict) as span:
             for attempt in range(2):
                 stats["calls"] += 1
                 try:

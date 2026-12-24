@@ -20,12 +20,23 @@ from debate import debate
 from tracker_tracing import record_outcome, record_review_metrics, stage, workflow
 from evals.routing import AGREEMENT_THRESHOLD
 import hybrid
+from token_budget import LunaWindow
 import dedup
 from jaccard import reconcile
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__, static_folder=None)
-app.config.update(GRAPH_CONTEXT_BUDGET=10_000, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
+app.config.update(
+    LUNA_CONTEXT_TOKENS=int(os.getenv("LUNA_CONTEXT_TOKENS", LunaWindow.context_tokens)),
+    TRUSTED_HOSTS=["127.0.0.1", "localhost"],
+)
+
+
+def luna_window():
+    return LunaWindow(context_tokens=app.config["LUNA_CONTEXT_TOKENS"])
+
+
+luna_window()  # Validate the deployment setting before accepting requests.
 MODELS = ("gpt-4.1-mini", "gpt-4.1")
 MODEL_TIMEOUT = (5, 30)
 
@@ -402,7 +413,7 @@ def review_notes():
                                  predicted=sum(len(a["predictions"]) for a in reviewed["actions"]))
             with stage("Duplicate screening", model=duplicate_model) as stats:
                 output = (hybrid.reconcile(reviewed, transcript, key, structured_request, duplicate_model,
-                                           graph_budget=(app.config.get("GRAPH_CONTEXT_BUDGET")
+                                           graph_budget=(luna_window()
                                                          if duplicate_model == dedup.MODEL else None))
                           if duplicate_model else reconcile(reviewed))
                 check = output.get("deduplication", {})

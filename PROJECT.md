@@ -48,7 +48,9 @@ The development suite now has 48 meetings and 59 expected commitments. Six refer
 
 ## Current system design
 
-The private MVP uses [D3B-3 with SOL recovery](evals/SOL_RECOVERY.md) and [Graph 10K](evals/GRAPH_BATCHING.md). The optional field reviewer and duplicate reviewer can be selected independently. Timeout recovery and unsupported question repair always use GPT-6.2 SOL. When both jobs involve SOL, ordinary field review and question repair share one request.
+See [Checkpoint 01](CHECKPOINT.md) for the separate workload-routing proposal, trace experiments, benchmark versions and constraints.
+
+The private MVP uses [D3B-3 with SOL recovery](evals/SOL_RECOVERY.md) and [dynamic Luna batching](RUN.md#luna-context-allowance). The optional field reviewer and duplicate reviewer can be selected independently. Timeout recovery and unsupported question repair always use GPT-6.2 SOL. When both jobs involve SOL, ordinary field review and question repair share one request.
 
 If either extractor times out, SOL rereads the original transcript with any surviving draft, checks omissions and returns a corrected list. This path skips pair matching and debate. The app verifies source passages, marks predictions and routes uncertain fields to human confirmation. If SOL cannot determine a question, the unverified draft appears separately for manual inspection. A technical failure of SOL recovery or adjudication stops the current request with a system error. Other extractor failures such as authentication errors still stop extraction.
 
@@ -113,7 +115,7 @@ flowchart TD
     L -->|Yes| K[Merge locally and retain source cards]
     K --> O
     L -->|No| X{Compound candidate or supported Sol link?}
-    X -->|Yes| GB{Fits Graph 10K allowance?}
+    X -->|Yes| GB{Fits 35% of Luna context including output reserve?}
     X -->|No| M{Compatible owner, deadline and recipient?}
     M -->|No| O
     M -->|Yes| Z{Cosine ≥ 0.75?}
@@ -175,3 +177,26 @@ Run `python evals/routing.py` to check agreement and mandatory review.
 ## Final deliverables
 
 A working web app, a GitHub repository with setup and coding guidance, system and orchestration diagrams, reproducible tests and evals, and a release decision grounded in pilot observations and measured trade-offs. The optional upgrade check comes after that decision.
+
+## Product usability after the engineering MVP
+
+Start this phase after the private MVP release decision. The MVP retains its existing Copy resolved list feature.
+
+1. Build a portable meeting summary from the reviewed cards. Show resolved actions with owners and deadlines. Keep pending items and open questions separate so readers can see what still needs a decision.
+2. Start with formatted copy. Use pilot feedback to prioritize PDF, Excel and a copyable email draft. Generate each format from the same reviewed data without additional model calls or changes to extraction, recovery or review routing.
+3. Test with a meeting organizer. Have them correct an owner, remove a task and leave a question open. Check that the take-away summary preserves the correction, omits the removed task and keeps the question open. Measure time to prepare a shareable list and any edits needed after export separately from model precision and recall.
+
+## Advanced learning track
+
+### Sharing transcript context across agents
+
+Optional design exercise for the advanced track. Keep it separate from MVP release requirements and the product usability phase.
+
+**Design question** — When four model roles read the same 20,000-token meeting, which work can they share?
+
+1. Trace a transcript through both extractors, debate, SOL and Luna. Distinguish shared source text from model-specific key and value (KV) states. Explain why a transcript ID alone cannot give different models a shared prompt cache.
+2. Inspect the prompt order in `debate.py` and cached-token accounting in `evals/repeat.py`. Predict which prefixes can match between rounds. Compare predictions with reported cached tokens, cost and latency on synthetic development meetings.
+3. Compare the current multi-model design with agents using one model and a stable prefix. Check for shared mistakes, including commitments both extractors miss. Explore shared retrieval for SOL and Luna using a late ownership transfer as a test of missing context.
+4. Sketch how the Batch API could group independent offline requests. Match outputs by request ID before starting dependent rounds. Measure interactive latency separately.
+
+**Checkpoint** — Draw both designs and recommend which work to reuse. Support the decision with cost per meeting, latency, precision, recall and human review rate. Distinguish observed savings from theoretical estimates.

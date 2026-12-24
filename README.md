@@ -1,5 +1,9 @@
 # Meeting Action Tracker
 
+**[Checkpoint 01](CHECKPOINT.md)** · [Portfolio story and presentation outline](CASE_STUDY.md) · [Live stress tests and offline projections](evals/CHECKPOINT_01.md)
+
+The private app uses D3B-3 and dynamic Luna batching. The workload-aware D3B-3/D3B-5 prototype is frozen separately for offline review. In the earlier density stress test, four of 20 synthetic meetings failed. Including those failures reduced recall from 93.58% on completed meetings to 56.36% overall.
+
 Turn meeting notes into editable tasks and unresolved questions. Compare two model outputs, inspect the original quotes and copy only the tasks you mark **Resolved**.
 
 [Setup and tests](RUN.md) · [Current architecture](PROJECT.md#current-system-design) · [Evaluation results](evals/SOL_RECOVERY.md) · [MVP release policy](evals/RELEASE_POLICY.md) · [Resume development](PROGRESS.md)
@@ -10,7 +14,7 @@ Turn meeting notes into editable tasks and unresolved questions. Compare two mod
 
 ## Architecture checkpoints
 
-**D3B with up to three debate rounds and [Graph 10K](evals/GRAPH_BATCHING.md)** is the live browser default. Luna reviews small requests together. For larger requests the app packs related cards into batches and checks for conflicting decisions before merging. The extractors exchange disputed predictions before conditional Sol and Luna review. The [sequential live benchmark](evals/SEQUENTIAL_MVP.md) informed the private MVP decision. Three rounds matched five-round recall at 97.18% and reduced pooled P95 latency from 14.23 to 11.07 seconds. The pilot accepts a 7.73% review rate against a 5% target.
+**D3B with up to three debate rounds and [dynamic Luna batching](RUN.md#luna-context-allowance)** is the live browser default. Luna reviews small requests together. For larger requests the app packs related cards into batches and checks for conflicting decisions before merging. The extractors exchange disputed predictions before conditional Sol and Luna review. The [sequential live benchmark](evals/SEQUENTIAL_MVP.md) informed the private MVP decision. Three rounds matched five-round recall at 97.18% and reduced pooled P95 latency from 14.23 to 11.07 seconds. The pilot accepts a 7.73% review rate against a 5% target.
 
 **Extended Sol + Luna** was the previous default. Sol compares all draft cards when a field needs review. Luna checks supported relationships, including accepted reassignments and deadline corrections. If no field triggers Sol, a low-similarity duplicate can still escape both reviewers.
 

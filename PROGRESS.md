@@ -4,7 +4,11 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 
 ## Current checkpoint
 
-[D3B with a three-round cap](evals/D3B.md) and [Graph 10K](evals/GRAPH_BATCHING.md) are selected for the MVP. Keep the existing byte-based estimate through MVP delivery. After MVP, test the proposed 40% input-window target against measured token usage, task quality, costs and latency. The percentage is a hypothesis, not a verified quality boundary. The 10,000-unit allowance is a scheduling rule. Each batch includes the transcript. The 15K to 25K trials used larger cases and do not establish 10K as optimal. Review the budget owner and duplicate regressions before further tuning. The previous five-round route reproduced all 48 development results offline. The current cap limits repeated disagreement to six additional model calls. Shared errors can still bypass Sol.
+[Checkpoint 01](CHECKPOINT.md) freezes the historical stress baseline, private app and offline workload prototype separately. Resume from the tagged version appropriate to the question. [Interview evidence and LinkedIn draft](CASE_STUDY.md) · [Reviewed results](evals/CHECKPOINT_01.md). No new live validation or public deployment is implied.
+
+After the engineering MVP release decision, begin [product usability](PROJECT.md#product-usability-after-the-engineering-mvp) with a portable summary of reviewed actions and outstanding decisions.
+
+[D3B with a three-round cap](evals/D3B.md) now uses [dynamic Luna batching](RUN.md#luna-context-allowance). Each request targets 35% of the configured window after subtracting a five percentage point margin. Verify cost and quality in a paired experiment before treating this as a validated boundary. [Graph 10K](evals/GRAPH_BATCHING.md) remains the historical byte-based baseline. Review the budget owner and duplicate regressions before further tuning. The previous five-round route reproduced all 48 development results offline. The current cap limits repeated disagreement to six additional model calls. Shared errors can still bypass Sol.
 
 Extended Sol + Luna was the previous architecture. The earlier [compound-policy hybrid](https://github.com/chou6716/meeting-action-tracker/tree/85857ee5d592f7e5da968f4dce3e68c6ed7acea8) remains available for comparison. Read the [paired stress test](evals/CROSS_CARD_STRESS.md) before comparing results. Both versions reproduced their 48 meeting outputs and 12 controlled reviewer outputs during offline verification with saved responses. Raw responses stay local.
 
