@@ -20,6 +20,7 @@ from debate import debate
 from tracker_tracing import record_outcome, record_review_metrics, stage, workflow
 from evals.routing import AGREEMENT_THRESHOLD
 import hybrid
+import shadow
 from token_budget import LunaWindow
 import dedup
 from jaccard import reconcile
@@ -115,7 +116,7 @@ def _structured_request(transcript, model, key, instructions, schema, name, stat
                 "schema": schema.model_json_schema(),
             }},
         },
-        timeout=MODEL_TIMEOUT,
+        timeout=(5,shadow.policy().timeout(name)),
     )
     response.raise_for_status()
     payload = response.json()
@@ -376,6 +377,7 @@ def review_notes():
     key = os.getenv("OPENAI_API_KEY") or dotenv_values(ROOT / ".env").get("OPENAI_API_KEY")
     if not key:
         return jsonify(error="Add OPENAI_API_KEY to the local .env file, then retry."), 503
+    shadow.route(transcript)
     trace_id = None
 
     def failure(message, **extra):
@@ -386,8 +388,12 @@ def review_notes():
     try:
         with workflow(key, enabled=app.config.get("TRACKER_TRACING", False),
                       synthetic=app.config.get("SYNTHETIC_TRACE", False)) as trace_id, \
-                stage("Meeting outcome", architecture="D3B-3 + SOL recovery",
-                      read_timeout_s=MODEL_TIMEOUT[1], path="dual", outcome="failed") as outcome:
+                stage("Meeting outcome", architecture=f"D3B-{shadow.policy().rounds} + SOL recovery",
+                      read_timeout_s=shadow.policy().extractor, path="dual", outcome="failed") as outcome:
+            with stage("Workload router", tokens=len(shadow.local_encoding().encode_ordinary(transcript)),
+                       segment=shadow.policy().name, max_rounds=shadow.policy().rounds,
+                       deadline_s=shadow.policy().deadline, cost_target=shadow.policy().cost):
+                pass
             mandatory = data.get("mandatory_review", False)
             with stage("Normalize transcript"):
                 extractor = extractor_for(transcript)

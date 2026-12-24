@@ -92,7 +92,8 @@ def workflow(key, *, enabled, synthetic=False):
         trace_id = None
         if not get_trace_provider().is_disabled():
             set_tracing_export_api_key(key)
-            name = "Meeting Action Tracker | D3B-3 + SOL recovery" + (" (synthetic)" if synthetic else "")
+            import shadow
+            name = f"Meeting Action Tracker | D3B-{shadow.policy().rounds} + SOL recovery" + (" (synthetic)" if synthetic else "")
             trace_id = stack.enter_context(trace(name)).trace_id
     except Exception:
         log.warning("Trace initialization failed")

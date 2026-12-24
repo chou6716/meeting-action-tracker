@@ -1,5 +1,16 @@
 # Meeting Action Tracker
 
+**Offline prototype snapshot.** This checkout contains the experimental 5,000-token router. Use [the main checkpoint](https://github.com/chou6716/meeting-action-tracker/tree/checkpoint-01) for the private application. The standard app description below refers to that baseline.
+
+After installing requirements and running the vocabulary setup in [RUN.md](RUN.md), use the following local probes. They block outbound requests, substitute scripted provider responses and use a private trace collector. The grid CSV goes under the ignored runs directory.
+
+~~~sh
+python probe.py
+python tracecheck.py
+~~~
+
+[Shadow settings](shadow.py) classify cost and deadline observations only. No real-time budget enforcement, end-to-end cancellation or live validation of extended routing is included. The existing packaged app manifest targets the main checkout. Do not distribute this prototype as a packaged build.
+
 **[Checkpoint 01](CHECKPOINT.md)** · [Portfolio story and presentation outline](CASE_STUDY.md) · [Live stress tests and offline projections](evals/CHECKPOINT_01.md)
 
 The private app uses D3B-3 and dynamic Luna batching. The workload-aware D3B-3/D3B-5 prototype is frozen separately for offline review. In the earlier density stress test, four of 20 synthetic meetings failed. Including those failures reduced recall from 93.58% on completed meetings to 56.36% overall.
