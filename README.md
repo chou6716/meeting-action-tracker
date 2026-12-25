@@ -1,6 +1,6 @@
 # Meeting Action Tracker
 
-**[Checkpoint 03 - Live validation](evals/CHECKPOINT_03.md)** - Review required. Across 72 synthetic meetings the app found 235 of 240 scripted commitments. Audit the 75 extra cards that passed without a review flag.
+**[Checkpoint 03 - Known limitation](evals/CHECKPOINT_03.md#known-limitation)** - The tracker can present suggestions as unflagged tasks. Check every card before sharing. Private MVP usability testing proceeds with the current prompts and architecture. Further investigation is deferred to version 2.0.
 
 **Checkpoint 02** - [Performance by input length](evals/checkpoint-02-tokens/README.md). The provisional operating boundary is **10,000 input tokens inclusive**. Longer inputs remain exploratory.
 

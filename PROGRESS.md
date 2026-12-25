@@ -4,7 +4,7 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 
 ## Current checkpoint
 
-**[Checkpoint 03 - Live validation](evals/CHECKPOINT_03.md)** - Review required. Across 72 synthetic meetings the app found 235 of 240 scripted commitments. Audit the 75 extra cards that passed without a review flag.
+**[Checkpoint 03 - Known limitation](evals/CHECKPOINT_03.md#known-limitation)** - The tracker can present suggestions as unflagged tasks. Check every card before sharing. Private MVP usability testing proceeds with the current prompts and architecture. Further investigation is deferred to version 2.0.
 
 [Token-length regression](evals/checkpoint-02-tokens/README.md) - use up to 10,000 input tokens for provisional operation. Longer inputs remain exploratory. The 5,000-token routing switch and runtime limits are unchanged.
 

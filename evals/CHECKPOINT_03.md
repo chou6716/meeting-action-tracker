@@ -1,6 +1,16 @@
 # Checkpoint 03 - Live business meeting validation
 
-**Decision: review required.** The tracker found 235 of 240 scripted commitments but returned 370 cards. Of the 135 unmatched or repeated cards, 75 passed without a review flag. Before changing the architecture, audit those cards against the conversations to distinguish actual commitments from suggestions.
+**MVP 1.0 decision.** Proceed with private usability testing using the current architecture and prompts. The benchmark assessment remains **review required**. This decision records an accepted limitation for the private MVP and does not approve a production release.
+
+## Known limitation
+
+The tracker can turn suggestions into tasks even when nobody has accepted the work. In meeting 37, a suggestion to include safety training in workshops became a task with no owner or deadline. After one debate round both extractors agreed on the card, and the system left it unflagged. Model agreement alone cannot establish that participants agreed to act.
+
+Across 72 simulated meetings, the tracker matched 235 of 240 scripted commitments and returned 370 cards. Of 135 unmatched or repeated cards, 75 had no review flag. Some discrepancies may reflect gaps in the reference answers or scoring. The 63.5% precision and 97.9% recall describe agreement with the scripted references.
+
+**For meeting organizers.** Check every card against the transcript before sharing the list, including unflagged cards. Verify that someone accepted the task, confirm the owner and deadline where given, and remove unaccepted suggestions.
+
+**Deferred to version 2.0.** Review the 75 unflagged discrepancies against the conversations first. Use the findings to evaluate clearer commitment criteria in the prompts, post-debate validation and review routing. Measure the effect on precision, recall and human review before adopting any changes.
 
 [Aggregate CSV](CHECKPOINT_03.csv) - [Scoring rules](stress_score.py) - [Previous benchmark](CHECKPOINT_02.md)
 
