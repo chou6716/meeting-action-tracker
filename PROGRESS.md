@@ -4,13 +4,15 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 
 ## Current checkpoint
 
+**[Checkpoint 03 - Live validation](evals/CHECKPOINT_03.md)** - Review required. Across 72 synthetic meetings the app found 235 of 240 scripted commitments. Audit the 75 extra cards that passed without a review flag.
+
 [Token-length regression](evals/checkpoint-02-tokens/README.md) - use up to 10,000 input tokens for provisional operation. Longer inputs remain exploratory. The 5,000-token routing switch and runtime limits are unchanged.
 
 The selected architecture uses GPT-6.1 Terra for duplicate review at cosine >= 0.35. We chose 0.35 over 0.40 to give Terra a chance to catch borderline duplicates in new meetings. The extra 23 pairs in the replay cost additional review work with no observed gain in duplicate coverage. Passing the threshold sends a compatible pair for review and never authorizes a merge by itself. SOL field review and recovery are unchanged. The frozen RC1 results still describe Luna at 0.75.
 
 On six selected meetings with fixed upstream predictions and fresh duplicate review calls at 0.35, Terra returned six valid plans and left six scored duplicates. Luna returned four valid plans and left 37. Estimated review costs totaled $0.211 and $0.030 respectively. This comparison isolates the duplicate stage. A separate offline replay of 356 scored pairs found 46 reference-matched duplicate pairs at both 0.40 and 0.35, with 184 and 207 candidates respectively. The effect of 0.40 on live Terra decisions remains unmeasured.
 
-[Pre-live benchmark candidate](STRESS_RC1.md) documents the balanced 62-case suite, offline diagnostics and live boundary. [Checkpoint 02](evals/CHECKPOINT_02.md) records the completed Terra regression. A fresh Checkpoint 03 dataset has not been run.
+[Pre-live benchmark candidate](STRESS_RC1.md) documents the balanced 62-case suite, offline diagnostics and live boundary. [Checkpoint 02](evals/CHECKPOINT_02.md) records the completed Terra regression.
 
 [Checkpoint 01](CHECKPOINT.md) freezes the historical stress baseline, private app and offline workload prototype separately. Resume from the tagged version appropriate to the question. [Interview evidence and LinkedIn draft](CASE_STUDY.md) · [Reviewed results](evals/CHECKPOINT_01.md). No new live validation or public deployment is implied.
 

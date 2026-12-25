@@ -1,5 +1,7 @@
 # Meeting Action Tracker
 
+**[Checkpoint 03 - Live validation](evals/CHECKPOINT_03.md)** - Review required. Across 72 synthetic meetings the app found 235 of 240 scripted commitments. Audit the 75 extra cards that passed without a review flag.
+
 **Checkpoint 02** - [Performance by input length](evals/checkpoint-02-tokens/README.md). The provisional operating boundary is **10,000 input tokens inclusive**. Longer inputs remain exploratory.
 
 **Offline prototype snapshot.** This checkout contains the experimental 5,000-token router. Use [the main checkpoint](https://github.com/chou6716/meeting-action-tracker/tree/checkpoint-01) for the private application. The standard app description below refers to that baseline.

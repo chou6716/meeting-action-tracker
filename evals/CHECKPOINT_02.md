@@ -2,7 +2,7 @@
 
 This local checkpoint records one sequential live pass of the adaptive D3B architecture at `6a6f82d` (Terra, cosine >= 0.35) against the frozen RC1 pass at `a1d5bf5` (Luna, cosine ≥ 0.75). Both used the same 62 synthetic meetings and 1,286 expected commitments. The runner verified the manifest SHA-256 `e6e80486d0580788e2b4e7c0e725f776ca7e3cccaa5c744563ec6e817aadbff4`, each fixture digest and the original order. The scoring code reproduced every recorded score offline. OpenAI accepted trace data for every new attempt. Raw provider output and trace links stay local.
 
-These examples informed threshold and reviewer selection. Treat this as regression evidence. The model, threshold and upstream generations all varied, so the comparison cannot attribute the change to Terra alone. Checkpoint 03 remains unrun.
+These examples informed threshold and reviewer selection. Treat this as regression evidence. The model, threshold and upstream generations all varied, so the comparison cannot attribute the change to Terra alone. See the subsequent [Checkpoint 03 validation](CHECKPOINT_03.md).
 
 [Performance tables and plots by input length](checkpoint-02-tokens/README.md) document the provisional 10,000-token operating boundary.
 
