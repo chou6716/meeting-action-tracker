@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 970 1115" width="970" height="1115" font-family="Arial,sans-serif" fill="#183448"><title>Checkpoint 02 by input tokens, 50 tasks</title><rect width="970" height="1115" rx="14" fill="#f9fbfd"/>
+<text x="32" y="40" text-anchor="start" font-size="24" font-weight="700">Checkpoint 02  /  50 tasks</text>
+<text x="32" y="69" text-anchor="start" font-size="17" font-weight="400">Input tokens on a log scale    |    Shading ends at the provisional 10,000-token boundary</text>
+<text x="32" y="107" text-anchor="start" font-size="18" font-weight="700">Precision (%)</text>
+<rect x="85" y="120" width="474.03153070893995" height="105" fill="#e0f2ed"/>
+<path d="M85 225H925" stroke="#c0ced9"/>
+<text x="70" y="230" text-anchor="end" font-size="15" font-weight="400">0</text>
+<path d="M85 172.5H925" stroke="#c0ced9"/>
+<text x="70" y="177.5" text-anchor="end" font-size="15" font-weight="400">50</text>
+<path d="M85 120H925" stroke="#c0ced9"/>
+<text x="70" y="125" text-anchor="end" font-size="15" font-weight="400">100</text>
+<path d="M559.03153070894 120v105" stroke="#287562" stroke-dasharray="4 3"/>
+<path d="M322.02 120.00 L363.75 120.00 M450.97 120.00 M487.68 122.19 L559.03 129.91 L630.38 128.57 L672.12 145.28 L701.73 120.00 L724.70 120.00 L796.05 162.83 L867.40 139.81 L925.00 134.41 " stroke="#145bb3" stroke-width="2.5" fill="none"/>
+<circle cx="322.02" cy="120.00" r="4.2" fill="#145bb3"><title>1,000 tokens / 100.0%</title></circle>
+<circle cx="363.75" cy="120.00" r="4.2" fill="#145bb3"><title>1,500 tokens / 100.0%</title></circle>
+<circle cx="450.97" cy="120.00" r="4.2" fill="#145bb3"><title>3,500 tokens / 100.0%</title></circle>
+<circle cx="487.68" cy="122.19" r="4.2" fill="#145bb3"><title>5,000 tokens / 97.9%</title></circle>
+<circle cx="559.03" cy="129.91" r="4.2" fill="#145bb3"><title>10,000 tokens / 90.6%</title></circle>
+<circle cx="630.38" cy="128.57" r="4.2" fill="#145bb3"><title>20,000 tokens / 91.8%</title></circle>
+<circle cx="672.12" cy="145.28" r="4.2" fill="#145bb3"><title>30,000 tokens / 75.9%</title></circle>
+<circle cx="701.73" cy="120.00" r="4.2" fill="#145bb3"><title>40,000 tokens / 100.0%</title></circle>
+<circle cx="724.70" cy="120.00" r="4.2" fill="#145bb3"><title>50,000 tokens / 100.0%</title></circle>
+<circle cx="796.05" cy="162.83" r="4.2" fill="#145bb3"><title>100,000 tokens / 59.2%</title></circle>
+<circle cx="867.40" cy="139.81" r="4.2" fill="#145bb3"><title>200,000 tokens / 81.1%</title></circle>
+<circle cx="925.00" cy="134.41" r="4.2" fill="#145bb3"><title>350,000 tokens / 86.3%</title></circle>
+<text x="85.0" y="246" text-anchor="middle" font-size="14" font-weight="400">100</text>
+<text x="250.66691053751865" y="246" text-anchor="middle" font-size="14" font-weight="400">500</text>
+<text x="322.01576535447" y="246" text-anchor="middle" font-size="14" font-weight="400">1k</text>
+<text x="416.3338210750373" y="246" text-anchor="middle" font-size="14" font-weight="400">2.5k</text>
+<text x="487.6826758919886" y="246" text-anchor="middle" font-size="14" font-weight="400">5k</text>
+<text x="559.03153070894" y="246" text-anchor="middle" font-size="14" font-weight="400">10k</text>
+<text x="630.380385525891" y="246" text-anchor="middle" font-size="14" font-weight="400">20k</text>
+<text x="724.6984412464584" y="246" text-anchor="middle" font-size="14" font-weight="400">50k</text>
+<text x="796.0472960634097" y="246" text-anchor="middle" font-size="14" font-weight="400">100k</text>
+<text x="867.396150880361" y="246" text-anchor="middle" font-size="14" font-weight="400">200k</text>
+<text x="925.0" y="246" text-anchor="middle" font-size="14" font-weight="400">350k</text>
+<text x="32" y="273" text-anchor="start" font-size="18" font-weight="700">End-to-end recall (%)</text>
+<rect x="85" y="286" width="474.03153070893995" height="105" fill="#e0f2ed"/>
+<path d="M85 391H925" stroke="#c0ced9"/>
+<text x="70" y="396" text-anchor="end" font-size="15" font-weight="400">0</text>
+<path d="M85 338.5H925" stroke="#c0ced9"/>
+<text x="70" y="343.5" text-anchor="end" font-size="15" font-weight="400">50</text>
+<path d="M85 286H925" stroke="#c0ced9"/>
+<text x="70" y="291" text-anchor="end" font-size="15" font-weight="400">100</text>
+<path d="M559.03153070894 286v105" stroke="#287562" stroke-dasharray="4 3"/>
+<path d="M322.02 286.00 L363.75 286.00 L416.33 391.00 L450.97 288.10 L476.84 391.00 L487.68 292.30 L559.03 290.20 L630.38 296.50 L672.12 304.90 L701.73 292.30 L724.70 294.40 L796.05 296.50 L867.40 300.70 L925.00 298.60 " stroke="#007c70" stroke-width="2.5" fill="none"/>
+<circle cx="322.02" cy="286.00" r="4.2" fill="#007c70"><title>1,000 tokens / 100.0%</title></circle>
+<circle cx="363.75" cy="286.00" r="4.2" fill="#007c70"><title>1,500 tokens / 100.0%</title></circle>
+<circle cx="416.33" cy="391.00" r="4.2" fill="#007c70"><title>2,500 tokens / 0.0%</title></circle>
+<circle cx="450.97" cy="288.10" r="4.2" fill="#007c70"><title>3,500 tokens / 98.0%</title></circle>
+<circle cx="476.84" cy="391.00" r="4.2" fill="#007c70"><title>4,500 tokens / 0.0%</title></circle>
+<circle cx="487.68" cy="292.30" r="4.2" fill="#007c70"><title>5,000 tokens / 94.0%</title></circle>
+<circle cx="559.03" cy="290.20" r="4.2" fill="#007c70"><title>10,000 tokens / 96.0%</title></circle>
+<circle cx="630.38" cy="296.50" r="4.2" fill="#007c70"><title>20,000 tokens / 90.0%</title></circle>
+<circle cx="672.12" cy="304.90" r="4.2" fill="#007c70"><title>30,000 tokens / 82.0%</title></circle>
+<circle cx="701.73" cy="292.30" r="4.2" fill="#007c70"><title>40,000 tokens / 94.0%</title></circle>
+<circle cx="724.70" cy="294.40" r="4.2" fill="#007c70"><title>50,000 tokens / 92.0%</title></circle>
+<circle cx="796.05" cy="296.50" r="4.2" fill="#007c70"><title>100,000 tokens / 90.0%</title></circle>
+<circle cx="867.40" cy="300.70" r="4.2" fill="#007c70"><title>200,000 tokens / 86.0%</title></circle>
+<circle cx="925.00" cy="298.60" r="4.2" fill="#007c70"><title>350,000 tokens / 88.0%</title></circle>
+<text x="85.0" y="412" text-anchor="middle" font-size="14" font-weight="400">100</text>
+<text x="250.66691053751865" y="412" text-anchor="middle" font-size="14" font-weight="400">500</text>
+<text x="322.01576535447" y="412" text-anchor="middle" font-size="14" font-weight="400">1k</text>
+<text x="416.3338210750373" y="412" text-anchor="middle" font-size="14" font-weight="400">2.5k</text>
+<text x="487.6826758919886" y="412" text-anchor="middle" font-size="14" font-weight="400">5k</text>
+<text x="559.03153070894" y="412" text-anchor="middle" font-size="14" font-weight="400">10k</text>
+<text x="630.380385525891" y="412" text-anchor="middle" font-size="14" font-weight="400">20k</text>
+<text x="724.6984412464584" y="412" text-anchor="middle" font-size="14" font-weight="400">50k</text>
+<text x="796.0472960634097" y="412" text-anchor="middle" font-size="14" font-weight="400">100k</text>
+<text x="867.396150880361" y="412" text-anchor="middle" font-size="14" font-weight="400">200k</text>
+<text x="925.0" y="412" text-anchor="middle" font-size="14" font-weight="400">350k</text>
+<text x="32" y="439" text-anchor="start" font-size="18" font-weight="700">Human review (%)</text>
+<rect x="85" y="452" width="474.03153070893995" height="105" fill="#e0f2ed"/>
+<path d="M85 557H925" stroke="#c0ced9"/>
+<text x="70" y="562" text-anchor="end" font-size="15" font-weight="400">0</text>
+<path d="M85 504.5H925" stroke="#c0ced9"/>
+<text x="70" y="509.5" text-anchor="end" font-size="15" font-weight="400">50</text>
+<path d="M85 452H925" stroke="#c0ced9"/>
+<text x="70" y="457" text-anchor="end" font-size="15" font-weight="400">100</text>
+<path d="M559.03153070894 452v105" stroke="#287562" stroke-dasharray="4 3"/>
+<path d="M322.02 557.00 L363.75 557.00 M450.97 557.00 M487.68 557.00 L559.03 541.15 L630.38 546.29 L672.12 535.61 L701.73 557.00 L724.70 557.00 L796.05 467.20 L867.40 549.08 L925.00 489.06 " stroke="#a4530e" stroke-width="2.5" fill="none"/>
+<circle cx="322.02" cy="557.00" r="4.2" fill="#a4530e"><title>1,000 tokens / 0.0%</title></circle>
+<circle cx="363.75" cy="557.00" r="4.2" fill="#a4530e"><title>1,500 tokens / 0.0%</title></circle>
+<circle cx="450.97" cy="557.00" r="4.2" fill="#a4530e"><title>3,500 tokens / 0.0%</title></circle>
+<circle cx="487.68" cy="557.00" r="4.2" fill="#a4530e"><title>5,000 tokens / 0.0%</title></circle>
+<circle cx="559.03" cy="541.15" r="4.2" fill="#a4530e"><title>10,000 tokens / 15.1%</title></circle>
+<circle cx="630.38" cy="546.29" r="4.2" fill="#a4530e"><title>20,000 tokens / 10.2%</title></circle>
+<circle cx="672.12" cy="535.61" r="4.2" fill="#a4530e"><title>30,000 tokens / 20.4%</title></circle>
+<circle cx="701.73" cy="557.00" r="4.2" fill="#a4530e"><title>40,000 tokens / 0.0%</title></circle>
+<circle cx="724.70" cy="557.00" r="4.2" fill="#a4530e"><title>50,000 tokens / 0.0%</title></circle>
+<circle cx="796.05" cy="467.20" r="4.2" fill="#a4530e"><title>100,000 tokens / 85.5%</title></circle>
+<circle cx="867.40" cy="549.08" r="4.2" fill="#a4530e"><title>200,000 tokens / 7.5%</title></circle>
+<circle cx="925.00" cy="489.06" r="4.2" fill="#a4530e"><title>350,000 tokens / 64.7%</title></circle>
+<text x="85.0" y="578" text-anchor="middle" font-size="14" font-weight="400">100</text>
+<text x="250.66691053751865" y="578" text-anchor="middle" font-size="14" font-weight="400">500</text>
+<text x="322.01576535447" y="578" text-anchor="middle" font-size="14" font-weight="400">1k</text>
+<text x="416.3338210750373" y="578" text-anchor="middle" font-size="14" font-weight="400">2.5k</text>
+<text x="487.6826758919886" y="578" text-anchor="middle" font-size="14" font-weight="400">5k</text>
+<text x="559.03153070894" y="578" text-anchor="middle" font-size="14" font-weight="400">10k</text>
+<text x="630.380385525891" y="578" text-anchor="middle" font-size="14" font-weight="400">20k</text>
+<text x="724.6984412464584" y="578" text-anchor="middle" font-size="14" font-weight="400">50k</text>
+<text x="796.0472960634097" y="578" text-anchor="middle" font-size="14" font-weight="400">100k</text>
+<text x="867.396150880361" y="578" text-anchor="middle" font-size="14" font-weight="400">200k</text>
+<text x="925.0" y="578" text-anchor="middle" font-size="14" font-weight="400">350k</text>
+<text x="32" y="605" text-anchor="start" font-size="18" font-weight="700">Repeated matches</text>
+<rect x="85" y="618" width="474.03153070893995" height="105" fill="#e0f2ed"/>
+<path d="M85 723H925" stroke="#c0ced9"/>
+<text x="70" y="728" text-anchor="end" font-size="15" font-weight="400">0</text>
+<path d="M85 670.5H925" stroke="#c0ced9"/>
+<text x="70" y="675.5" text-anchor="end" font-size="15" font-weight="400">18</text>
+<path d="M85 618H925" stroke="#c0ced9"/>
+<text x="70" y="623" text-anchor="end" font-size="15" font-weight="400">36</text>
+<path d="M559.03153070894 618v105" stroke="#287562" stroke-dasharray="4 3"/>
+<path d="M322.02 723.00 L363.75 723.00 L416.33 723.00 L450.97 723.00 L476.84 723.00 L487.68 723.00 L559.03 720.08 L630.38 714.25 L672.12 685.08 L701.73 723.00 L724.70 723.00 L796.05 632.58 L867.40 696.75 L925.00 711.33 " stroke="#9a4168" stroke-width="2.5" fill="none"/>
+<circle cx="322.02" cy="723.00" r="4.2" fill="#9a4168"><title>1,000 tokens / 0</title></circle>
+<circle cx="363.75" cy="723.00" r="4.2" fill="#9a4168"><title>1,500 tokens / 0</title></circle>
+<circle cx="416.33" cy="723.00" r="4.2" fill="#9a4168"><title>2,500 tokens / 0</title></circle>
+<circle cx="450.97" cy="723.00" r="4.2" fill="#9a4168"><title>3,500 tokens / 0</title></circle>
+<circle cx="476.84" cy="723.00" r="4.2" fill="#9a4168"><title>4,500 tokens / 0</title></circle>
+<circle cx="487.68" cy="723.00" r="4.2" fill="#9a4168"><title>5,000 tokens / 0</title></circle>
+<circle cx="559.03" cy="720.08" r="4.2" fill="#9a4168"><title>10,000 tokens / 1</title></circle>
+<circle cx="630.38" cy="714.25" r="4.2" fill="#9a4168"><title>20,000 tokens / 3</title></circle>
+<circle cx="672.12" cy="685.08" r="4.2" fill="#9a4168"><title>30,000 tokens / 13</title></circle>
+<circle cx="701.73" cy="723.00" r="4.2" fill="#9a4168"><title>40,000 tokens / 0</title></circle>
+<circle cx="724.70" cy="723.00" r="4.2" fill="#9a4168"><title>50,000 tokens / 0</title></circle>
+<circle cx="796.05" cy="632.58" r="4.2" fill="#9a4168"><title>100,000 tokens / 31</title></circle>
+<circle cx="867.40" cy="696.75" r="4.2" fill="#9a4168"><title>200,000 tokens / 9</title></circle>
+<circle cx="925.00" cy="711.33" r="4.2" fill="#9a4168"><title>350,000 tokens / 4</title></circle>
+<text x="85.0" y="744" text-anchor="middle" font-size="14" font-weight="400">100</text>
+<text x="250.66691053751865" y="744" text-anchor="middle" font-size="14" font-weight="400">500</text>
+<text x="322.01576535447" y="744" text-anchor="middle" font-size="14" font-weight="400">1k</text>
+<text x="416.3338210750373" y="744" text-anchor="middle" font-size="14" font-weight="400">2.5k</text>
+<text x="487.6826758919886" y="744" text-anchor="middle" font-size="14" font-weight="400">5k</text>
+<text x="559.03153070894" y="744" text-anchor="middle" font-size="14" font-weight="400">10k</text>
+<text x="630.380385525891" y="744" text-anchor="middle" font-size="14" font-weight="400">20k</text>
+<text x="724.6984412464584" y="744" text-anchor="middle" font-size="14" font-weight="400">50k</text>
+<text x="796.0472960634097" y="744" text-anchor="middle" font-size="14" font-weight="400">100k</text>
+<text x="867.396150880361" y="744" text-anchor="middle" font-size="14" font-weight="400">200k</text>
+<text x="925.0" y="744" text-anchor="middle" font-size="14" font-weight="400">350k</text>
+<text x="32" y="771" text-anchor="start" font-size="18" font-weight="700">Mean latency (seconds)</text>
+<rect x="85" y="784" width="474.03153070893995" height="105" fill="#e0f2ed"/>
+<path d="M85 889H925" stroke="#c0ced9"/>
+<text x="70" y="894" text-anchor="end" font-size="15" font-weight="400">0</text>
+<path d="M85 836.5H925" stroke="#c0ced9"/>
+<text x="70" y="841.5" text-anchor="end" font-size="15" font-weight="400">100</text>
+<path d="M85 784H925" stroke="#c0ced9"/>
+<text x="70" y="789" text-anchor="end" font-size="15" font-weight="400">200</text>
+<path d="M559.03153070894 784v105" stroke="#287562" stroke-dasharray="4 3"/>
+<path d="M322.02 856.73 L363.75 882.33 L416.33 844.82 L450.97 879.75 L476.84 845.21 L487.68 855.69 L559.03 854.84 L630.38 815.25 L672.12 809.53 L701.73 820.43 L724.70 854.19 L796.05 785.40 L867.40 785.35 L925.00 804.30 " stroke="#394890" stroke-width="2.5" fill="none"/>
+<circle cx="322.02" cy="856.73" r="4.2" fill="#394890"><title>1,000 tokens / 61.5</title></circle>
+<circle cx="363.75" cy="882.33" r="4.2" fill="#394890"><title>1,500 tokens / 12.7</title></circle>
+<circle cx="416.33" cy="844.82" r="4.2" fill="#394890"><title>2,500 tokens / 84.2</title></circle>
+<circle cx="450.97" cy="879.75" r="4.2" fill="#394890"><title>3,500 tokens / 17.6</title></circle>
+<circle cx="476.84" cy="845.21" r="4.2" fill="#394890"><title>4,500 tokens / 83.4</title></circle>
+<circle cx="487.68" cy="855.69" r="4.2" fill="#394890"><title>5,000 tokens / 63.5</title></circle>
+<circle cx="559.03" cy="854.84" r="4.2" fill="#394890"><title>10,000 tokens / 65.1</title></circle>
+<circle cx="630.38" cy="815.25" r="4.2" fill="#394890"><title>20,000 tokens / 140.5</title></circle>
+<circle cx="672.12" cy="809.53" r="4.2" fill="#394890"><title>30,000 tokens / 151.4</title></circle>
+<circle cx="701.73" cy="820.43" r="4.2" fill="#394890"><title>40,000 tokens / 130.6</title></circle>
+<circle cx="724.70" cy="854.19" r="4.2" fill="#394890"><title>50,000 tokens / 66.3</title></circle>
+<circle cx="796.05" cy="785.40" r="4.2" fill="#394890"><title>100,000 tokens / 197.3</title></circle>
+<circle cx="867.40" cy="785.35" r="4.2" fill="#394890"><title>200,000 tokens / 197.4</title></circle>
+<circle cx="925.00" cy="804.30" r="4.2" fill="#394890"><title>350,000 tokens / 161.3</title></circle>
+<text x="85.0" y="910" text-anchor="middle" font-size="14" font-weight="400">100</text>
+<text x="250.66691053751865" y="910" text-anchor="middle" font-size="14" font-weight="400">500</text>
+<text x="322.01576535447" y="910" text-anchor="middle" font-size="14" font-weight="400">1k</text>
+<text x="416.3338210750373" y="910" text-anchor="middle" font-size="14" font-weight="400">2.5k</text>
+<text x="487.6826758919886" y="910" text-anchor="middle" font-size="14" font-weight="400">5k</text>
+<text x="559.03153070894" y="910" text-anchor="middle" font-size="14" font-weight="400">10k</text>
+<text x="630.380385525891" y="910" text-anchor="middle" font-size="14" font-weight="400">20k</text>
+<text x="724.6984412464584" y="910" text-anchor="middle" font-size="14" font-weight="400">50k</text>
+<text x="796.0472960634097" y="910" text-anchor="middle" font-size="14" font-weight="400">100k</text>
+<text x="867.396150880361" y="910" text-anchor="middle" font-size="14" font-weight="400">200k</text>
+<text x="925.0" y="910" text-anchor="middle" font-size="14" font-weight="400">350k</text>
+<text x="32" y="937" text-anchor="start" font-size="18" font-weight="700">Mean known cost (USD)</text>
+<rect x="85" y="950" width="474.03153070893995" height="105" fill="#e0f2ed"/>
+<path d="M85 1055H925" stroke="#c0ced9"/>
+<text x="70" y="1060" text-anchor="end" font-size="15" font-weight="400">0</text>
+<path d="M85 1002.5H925" stroke="#c0ced9"/>
+<text x="70" y="1007.5" text-anchor="end" font-size="15" font-weight="400">1.6</text>
+<path d="M85 950H925" stroke="#c0ced9"/>
+<text x="70" y="955" text-anchor="end" font-size="15" font-weight="400">3.2</text>
+<path d="M559.03153070894 950v105" stroke="#287562" stroke-dasharray="4 3"/>
+<path d="M322.02 1050.13 L363.75 1054.10 L416.33 1050.86 L450.97 1053.10 L476.84 1052.31 L487.68 1048.86 L559.03 1047.29 L630.38 1037.57 L672.12 1033.72 L701.73 1030.46 L724.70 1037.31 L796.05 987.91 L867.40 981.48 L925.00 954.27 " stroke="#096953" stroke-width="2.5" fill="none"/>
+<circle cx="322.02" cy="1050.13" r="4.2" fill="#096953"><title>1,000 tokens / $0.1484</title></circle>
+<circle cx="363.75" cy="1054.10" r="4.2" fill="#096953"><title>1,500 tokens / $0.0275</title></circle>
+<circle cx="416.33" cy="1050.86" r="4.2" fill="#096953"><title>2,500 tokens / $0.1261*</title></circle>
+<circle cx="450.97" cy="1053.10" r="4.2" fill="#096953"><title>3,500 tokens / $0.0578</title></circle>
+<circle cx="476.84" cy="1052.31" r="4.2" fill="#096953"><title>4,500 tokens / $0.0819*</title></circle>
+<circle cx="487.68" cy="1048.86" r="4.2" fill="#096953"><title>5,000 tokens / $0.1870</title></circle>
+<circle cx="559.03" cy="1047.29" r="4.2" fill="#096953"><title>10,000 tokens / $0.2350</title></circle>
+<circle cx="630.38" cy="1037.57" r="4.2" fill="#096953"><title>20,000 tokens / $0.5312</title></circle>
+<circle cx="672.12" cy="1033.72" r="4.2" fill="#096953"><title>30,000 tokens / $0.6486</title></circle>
+<circle cx="701.73" cy="1030.46" r="4.2" fill="#096953"><title>40,000 tokens / $0.7480</title></circle>
+<circle cx="724.70" cy="1037.31" r="4.2" fill="#096953"><title>50,000 tokens / $0.5390</title></circle>
+<circle cx="796.05" cy="987.91" r="4.2" fill="#096953"><title>100,000 tokens / $2.0446</title></circle>
+<circle cx="867.40" cy="981.48" r="4.2" fill="#096953"><title>200,000 tokens / $2.2407</title></circle>
+<circle cx="925.00" cy="954.27" r="4.2" fill="#096953"><title>350,000 tokens / $3.0699*</title></circle>
+<text x="85.0" y="1076" text-anchor="middle" font-size="14" font-weight="400">100</text>
+<text x="250.66691053751865" y="1076" text-anchor="middle" font-size="14" font-weight="400">500</text>
+<text x="322.01576535447" y="1076" text-anchor="middle" font-size="14" font-weight="400">1k</text>
+<text x="416.3338210750373" y="1076" text-anchor="middle" font-size="14" font-weight="400">2.5k</text>
+<text x="487.6826758919886" y="1076" text-anchor="middle" font-size="14" font-weight="400">5k</text>
+<text x="559.03153070894" y="1076" text-anchor="middle" font-size="14" font-weight="400">10k</text>
+<text x="630.380385525891" y="1076" text-anchor="middle" font-size="14" font-weight="400">20k</text>
+<text x="724.6984412464584" y="1076" text-anchor="middle" font-size="14" font-weight="400">50k</text>
+<text x="796.0472960634097" y="1076" text-anchor="middle" font-size="14" font-weight="400">100k</text>
+<text x="867.396150880361" y="1076" text-anchor="middle" font-size="14" font-weight="400">200k</text>
+<text x="925.0" y="1076" text-anchor="middle" font-size="14" font-weight="400">350k</text>
+<text x="32" y="1091" text-anchor="start" font-size="16" font-weight="400">Gaps indicate unavailable rates. Costs exclude calls with missing usage. Exact values appear in the tables.</text>
+</svg>

@@ -4,6 +4,8 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 
 ## Current checkpoint
 
+[Token-length regression](evals/checkpoint-02-tokens/README.md) - use up to 10,000 input tokens for provisional operation. Longer inputs remain exploratory. The 5,000-token routing switch and runtime limits are unchanged.
+
 The selected architecture uses GPT-6.1 Terra for duplicate review at cosine >= 0.35. We chose 0.35 over 0.40 to give Terra a chance to catch borderline duplicates in new meetings. The extra 23 pairs in the replay cost additional review work with no observed gain in duplicate coverage. Passing the threshold sends a compatible pair for review and never authorizes a merge by itself. SOL field review and recovery are unchanged. The frozen RC1 results still describe Luna at 0.75.
 
 On six selected meetings with fixed upstream predictions and fresh duplicate review calls at 0.35, Terra returned six valid plans and left six scored duplicates. Luna returned four valid plans and left 37. Estimated review costs totaled $0.211 and $0.030 respectively. This comparison isolates the duplicate stage. A separate offline replay of 356 scored pairs found 46 reference-matched duplicate pairs at both 0.40 and 0.35, with 184 and 207 candidates respectively. The effect of 0.40 on live Terra decisions remains unmeasured.

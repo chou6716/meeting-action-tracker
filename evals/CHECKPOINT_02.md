@@ -4,6 +4,8 @@ This local checkpoint records one sequential live pass of the adaptive D3B archi
 
 These examples informed threshold and reviewer selection. Treat this as regression evidence. The model, threshold and upstream generations all varied, so the comparison cannot attribute the change to Terra alone. Checkpoint 03 remains unrun.
 
+[Performance tables and plots by input length](checkpoint-02-tokens/README.md) document the provisional 10,000-token operating boundary.
+
 ## Overall
 
 | Measure | RC1 | Checkpoint 02 |
