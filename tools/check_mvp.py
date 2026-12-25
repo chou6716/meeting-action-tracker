@@ -159,12 +159,14 @@ def main(channel):
             assert app.test_client().get(path).status_code == 404
         sys.path.append(str(Path(__file__).resolve().parents[1]))
         from engineering import create_lab
-        lab = create_lab("offline-check")
+        lab = create_lab()
         client = lab.test_client()
-        assert client.get("/").status_code == 401
-        assert client.get("/", auth=("engineer", "wrong")).status_code == 401
+        with client.get("/") as response:
+            assert response.status_code == 200
+            assert "WWW-Authenticate" not in response.headers
+        assert client.get("/", headers={"Host": "untrusted.invalid"}).status_code == 400
         for path in ("/extract", "/token-count"):
-            assert client.post(path).status_code == 401
+            assert client.post(path, json={}).status_code == 400
         assert luna_window().limit == app.config["LUNA_CONTEXT_TOKENS"] * 35 // 100
         with patch("shadow.count_tokens", side_effect=len), patch.dict(os.environ, OPENAI_API_KEY=""), patch(
                 "requests.post", side_effect=AssertionError("Provider calls forbidden")) as post:
@@ -181,8 +183,7 @@ def main(channel):
                             worker = Thread(target=private.serve_forever, daemon=True)
                             worker.start()
                             try:
-                                page = browser.new_page(http_credentials={
-                                    "username": "engineer", "password": "offline-check"})
+                                page = browser.new_page()
                                 review(page, f"http://127.0.0.1:{private.server_port}/")
                             finally:
                                 private.shutdown()

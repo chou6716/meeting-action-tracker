@@ -4,7 +4,7 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 
 ## User Mode on feature/mvp-user-mode
 
-The local app now opens in User Mode. Review starts with all cards pending. People can check evidence, edit, remove and resolve tasks, review questions and export a follow-up. Folder access is opt-in. See [the local workflow](START.md). The consumer server has no lab route. The separate developer process requires a temporary password and is excluded from the user ZIP. Prompts, model routing and evaluation thresholds are unchanged.
+The local app now opens in User Mode. Review starts with all cards pending. People can check evidence, edit, remove and resolve tasks, review questions and export a follow-up. Folder access is opt-in. See [the local workflow](START.md). The consumer server has no lab route. The separate developer process opens directly on loopback without credentials and is excluded from the user ZIP. Prompts, model routing and evaluation thresholds are unchanged.
 
 Offline coverage includes packaged browser checks for the saved sample, simulated provider success and failure, simulated folder storage, meeting file round trips and all three document downloads. These checks measure product behavior only. Checkpoint 03 limitations still apply.
 

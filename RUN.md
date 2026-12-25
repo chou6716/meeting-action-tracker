@@ -25,7 +25,7 @@ Open [the local app](http://127.0.0.1:56118/). See [the User Mode walkthrough](S
 
 ## Developer lab
 
-From the backend source checkout, run **python engineering.py** in a separate private terminal. Open http://127.0.0.1:56121/ and use the username and random password displayed in that terminal. Stop with Ctrl+C to invalidate the password. Keep the terminal private. The lab is loopback-only and requires authentication for the page and its API requests. It is intended for a trusted developer workstation, with no shared hosting or remote access.
+Run **python engineering.py** and open http://127.0.0.1:56121/ directly. The lab listens only on loopback. Anyone using this computer can access it while it runs, including features that use API credits. Use a trusted workstation and stop the process when finished.
 
 The consumer server and ZIP exclude the lab page from their routes. The consumer API still serves extraction and counting. Keep the consumer server local as well.
 
