@@ -10,7 +10,11 @@ article details p{margin:8px 0}.required{color:#922b24;background:#fff2ec;paddin
 </style>
 <header>Meeting Action Tracker</header>
 <main><section><h1>Meeting notes</h1><label>Sample meeting<select id="sample"></select></label>
-<label>Transcript<textarea id="notes" rows="10"></textarea></label>
+<label>Transcript<textarea id="notes" rows="10" aria-describedby="token-count token-warning"></textarea></label>
+<div role="status" aria-live="polite" aria-atomic="true" style="margin-bottom:12px">
+ <div class="toolbar head"><strong id="token-count">Counting tokens...</strong><small>Recommended maximum 10,000</small></div>
+ <div id="token-warning" class="question" hidden><strong>Above 10,000 input tokens.</strong> You can still extract tasks. Longer meetings may take more time, cost more and miss or repeat tasks. Review the results carefully.</div>
+</div>
 <details open><summary>Engineering Lab</summary>
 <label>Extractor A<select id="model">
 <option value="">Sample mode · saved results</option>
@@ -36,7 +40,7 @@ article details p{margin:8px 0}.required{color:#922b24;background:#fff2ec;paddin
 </select></label>
 <small>Terra reviews compatible pairs at 35% similarity or higher, compound tasks and linked cards. Each batch targets up to 35% of Terra’s context window, including the transcript and an output reserve. Large reviews can trigger multiple paid calls and higher long-input rates.</small>
 <label><input id="mandatory-review" type="checkbox" style="width:auto;display:inline"> Require human confirmation</label>
-<p><small>Sample mode uses saved results. Live extraction sends the transcript to two extractors. Weighted matching lets them debate disputed cards for up to three rounds, with two additional requests per round. Matching and duplicate screening may use embeddings. An enabled reviewer receives the notes and flagged tasks once if needed. Live tracing records timing, routing and counts in OpenAI Traces. API charges may apply.</small></p></details>
+<p><small>Sample mode uses saved results. Live extraction sends the transcript to two extractors. Weighted matching lets them debate disputed cards for up to three rounds below 5,000 tokens and five rounds from 5,000 tokens onward, with two additional requests per round. Matching and duplicate screening may use embeddings. An enabled reviewer receives the notes and flagged tasks once if needed. Live tracing records timing, routing and counts in OpenAI Traces. API charges may apply.</small></p></details>
 <button id="extract">Extract action items</button>
 <p id="feedback" role="status"></p>
 <a id="trace-link" href="https://platform.openai.com/traces" target="_blank" rel="noopener noreferrer" hidden></a></section>
@@ -201,11 +205,44 @@ function syncReview(){
  }
  return sample;
 }
+let countTimer, countRequest;
+function refreshTokens(){
+ clearTimeout(countTimer);
+ countRequest?.abort();
+ const transcript=notes.value.trim();
+ const counter=byId("token-count"), warning=byId("token-warning");
+ warning.hidden=true;
+ counter.textContent=transcript?"Counting tokens...":"0 input tokens";
+ if(!transcript)return;
+ if(location.protocol==="file:"){
+  counter.textContent="Open the local app to count tokens.";
+  return;
+ }
+ const controller=new AbortController();
+ countRequest=controller;
+ countTimer=setTimeout(async()=>{
+  try{
+   const response=await fetch("/token-count",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({transcript}),signal:controller.signal
+   });
+   if(!response.ok)throw new Error();
+   const data=await response.json();
+   if(controller.signal.aborted)return;
+   const n=data.input_tokens;
+   counter.textContent=n.toLocaleString("en-US")+(n===1?" input token":" input tokens");
+   warning.hidden=!data.over_limit;
+  }catch{
+   if(!controller.signal.aborted)counter.textContent="Token count unavailable. Check the local server and tokenizer.";
+  }
+ },250);
+}
 function selectSample(){
  notes.value=samples.find(s=>s.id===picker.value)?.transcript??customNotes;
  syncReview();
+ refreshTokens();
 }
-notes.oninput=syncReview;
+notes.oninput=()=>{syncReview();refreshTokens();};
 picker.onchange=selectSample;
 selectSample();
 function updateCount(){

@@ -1,5 +1,7 @@
 # Running the tracker
 
+The tracker sends edited notes to the local Flask server for counting after a short pause. The count uses the same cached tokenizer and trimmed transcript as extraction. It excludes prompts and model output. Above 10,000 input tokens a warning appears and extraction remains available. Counting makes no provider calls. Run python token_budget.py during setup to prepare the tokenizer.
+
 Use Python 3.10+ and Git. From a new machine, clone the project directly.
 
 ```sh

@@ -350,6 +350,23 @@ def home():
     return send_file(ROOT / "index.html")
 
 
+PROVISIONAL_TOKEN_LIMIT = 10_000
+
+
+@app.post("/token-count")
+def token_count():
+    """Count transcript tokens locally without starting a model or trace."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("transcript"), str):
+        return jsonify(error="Expected a transcript."), 400
+    try:
+        count = shadow.count_tokens(data["transcript"])
+    except RuntimeError:
+        return jsonify(error="Local tokenizer unavailable."), 503
+    return jsonify(input_tokens=count, limit=PROVISIONAL_TOKEN_LIMIT,
+                   over_limit=count > PROVISIONAL_TOKEN_LIMIT)
+
+
 @app.post("/extract")
 def review_notes():
     data = request.get_json(silent=True)
