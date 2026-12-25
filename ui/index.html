@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meeting Action Tracker</title>
+<style>
+#mat{--ink:light-dark(#152e43,#e3edf6);--mut:light-dark(#536a7a,#afc2d1);--paper:light-dark(#fff,#172531);--bg:light-dark(#f2f6f9,#0e1922);--line:light-dark(#d7e2eb,#374958);--teal:light-dark(#04695e,#66d7c1);--soft:light-dark(#e4f5f0,#163f3a);--highlight:light-dark(#fff0ba,#58461b);font:14px/1.5 system-ui;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:15px;overflow:hidden;container-type:inline-size}
+#mat *{box-sizing:border-box}
+#mat header,#mat .row,#mat .tools,#mat footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mat header,#mat footer{background:var(--paper);padding:13px 18px;justify-content:space-between}
+#mat header{border-bottom:1px solid var(--line);font-weight:650;justify-content:start}
+#mat .logo{background:#096d62;color:white;border-radius:7px;padding:2px 7px;font-size:17px}
+#mat .title{padding:16px 18px 13px;justify-content:space-between}
+#mat h2{font:650 21px/1.3 system-ui;margin:0 0 3px;letter-spacing:-.5px}
+#mat small,#mat .meta{color:var(--mut);font-size:12px}
+#mat main{display:grid;grid-template-columns:1fr 1.12fr;gap:12px;padding:0 14px 14px}
+#mat section{background:var(--paper);min-width:0;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+#mat .head{padding:12px 14px;justify-content:space-between;border-bottom:1px solid var(--line);min-height:57px}
+#mat .pane{height:470px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;position:relative}
+#mat button,#mat input,#mat select{background:var(--paper);border:1px solid var(--line);color:var(--ink);border-radius:7px;font:500 12px/1.4 system-ui;padding:6px 10px}
+#mat button{cursor:pointer}
+#mat button:hover{border-color:var(--teal)}
+#mat button:disabled{opacity:.48;cursor:default}
+#mat .primary{background:#086c61;color:white;border-color:#086c61}
+#mat .speech{padding:10px 12px;margin:4px 8px;line-height:1.6;font-size:13px;border-radius:7px}
+#mat .speaker{display:block;color:var(--mut);font-size:12px;font-weight:650;margin-bottom:3px}
+#mat .lit{color:var(--ink);background:var(--highlight);box-shadow:inset 3px 0 #d99a21}
+#mat .lit .speaker{color:var(--ink)}
+#mat article{padding:12px;border:1px solid var(--line);border-radius:9px;margin:9px;cursor:pointer}
+#mat article.active{border-color:var(--teal);background:var(--soft)}
+#mat button.task{padding:0;border:0;color:var(--ink);font-size:14px;font-weight:650;text-align:left;background:none;flex:1;overflow-wrap:anywhere}
+#mat .num{font-size:12px;font-weight:600;color:var(--mut);align-self:flex-start}
+#mat .meta{margin:6px 0 10px 24px;overflow-wrap:anywhere}
+#mat .tools{gap:6px}
+#mat .remove{margin-left:auto;color:light-dark(#a23838,#ffb2b2)}
+#mat .fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#mat .fields label:first-child{grid-column:1/-1}
+#mat input{display:block;width:100%;min-width:0;font-size:14px}
+#mat label{font-size:12px;min-width:0}
+#mat .reason{margin-top:9px;display:flex;gap:6px}
+#mat .comment{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;margin-top:6px}
+#mat footer{border-top:1px solid var(--line)}
+#mat .notice{padding:9px 14px;background:var(--highlight);font-size:13px}
+#mat .follow{padding:18px;overflow-wrap:anywhere;max-height:475px;overflow:auto}
+#mat .follow li{margin:10px 0}
+@container(max-width:620px){#mat main{grid-template-columns:1fr}#mat #talk{height:190px}#mat #items{height:345px}#mat .title{padding:12px}#mat main{padding:0 8px 8px}}
+@media(pointer:coarse){#mat button{min-height:44px}}
+#mat .pane{height:405px}
+#mat .bar{margin:0 14px 14px;background:var(--soft);color:var(--teal);border-radius:9px;padding:11px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+#mat .bar strong{display:block;font-size:15px}
+#mat .bar span{color:var(--ink);font-size:13px}
+#mat .sheet{padding:20px;border:1px solid var(--line);background:var(--paper);border-radius:10px;margin:0 14px 14px}
+#mat .entry{display:grid;grid-template-columns:1fr 18% 21%;gap:8px;padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#mat .entry:first-child{font-size:12px;color:var(--mut)}
+#mat main[hidden],#mat footer[hidden]{display:none}
+#mat .follow{padding:0;max-height:none}
+#mat .notice{border-radius:8px}
+#mat article small{color:var(--teal);font-weight:650}
+@container(max-width:620px){#mat .sheet{padding:12px}#mat .entry{font-size:12px}}
+#mat [hidden]{display:none!important}
+#mat .screen{padding:18px}
+#mat .panel{padding:18px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+#mat .two{display:grid;grid-template-columns:4fr 5fr;gap:14px;margin:15px 0}
+#mat .panel label{display:block;margin:10px 0 0;font-weight:550}
+#mat .panel input{margin-top:4px;font-weight:400;padding:9px}
+#mat .panel textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;resize:vertical;font:14px/1.58 system-ui;padding:12px;margin:12px 0 4px;height:296px}
+#mat .step{padding:10px 0;color:var(--mut)}
+#mat .step.on{font-weight:650;color:var(--teal)}
+#mat .wide{max-width:600px;margin:18px auto}
+#mat .rich{font-size:14px;padding:11px 17px}
+#mat .track{height:9px;border-radius:8px;overflow:hidden;background:var(--line);margin:16px 0 7px}
+#mat #meter{height:100%;background:var(--teal);transition:width .25s}
+#mat .phases{font-size:12px;color:var(--mut);padding:10px 18px;background:var(--paper);border-bottom:1px solid var(--line)}
+#mat .phases b{color:var(--teal)}
+@container(max-width:630px){#mat .two{grid-template-columns:1fr}#mat .panel textarea{height:160px}#mat .screen{padding:12px}}
+html{color-scheme:light dark}
+body{background:light-dark(#e9f0f4,#09121a);margin:clamp(6px,3vw,44px) auto;padding:0 1vw;max-width:1240px}
+a{color:var(--teal)}
+#mat .pane{height:clamp(400px,62vh,840px)}
+#mat .speech,#mat .comment{white-space:pre-wrap;overflow-wrap:anywhere}
+#mat #historyPanel37{margin:10px 18px;overflow-wrap:anywhere}
+#mat #archive{max-height:200px;overflow:auto}
+#mat .two>*{min-width:0}
+#mat .title{overflow-wrap:anywhere}
+#mat .screen .notice{margin-top:10px}
+#mat #storage{margin-left:auto}
+#mat input[type=checkbox]{display:inline;width:auto}
+@container(max-width:620px){#mat #talk{height:190px}#mat #items{height:380px}}
+</style></head><body><div id="mat">
+<header><span class="logo">✓</span> Meeting Action Tracker <small id="storage" role="status">Session only</small>
+<button id="history">Meeting history</button><button id="download">Save meeting file</button>
+<a href="/engineering" target="_blank" rel="noopener">Engineering Lab ↗</a></header>
+<div id="historyPanel" class="panel" hidden>
+<div class="row"><strong>Meeting history</strong><button id="connect">Connect folder</button><button id="open">Open meeting file</button><input type="file" id="file" hidden accept=".json"></div>
+<p id="hint">Choose a private folder to autosave reviewed meetings, including transcripts and comments. Anyone with file access can read them.</p>
+<div id="archive"></div></div>
+<div class="notice" id="error" role="alert" hidden></div>
+<div class="phases row" id="phase"></div>
+<div class="screen" id="entry">
+<div class="row" style="justify-content:space-between"><h2>Meeting details</h2><div class="row"><button id="sample">Load sample</button><button id="new">New meeting</button></div></div>
+<div class="two">
+<div class="panel">
+<strong>About this meeting</strong>
+<label>Meeting title<input id="mtitle" value="Factory retrofit"></label>
+<label>Meeting date<input id="mdate" type="date"></label>
+<label>Organizer<input id="mwho" placeholder="Your name"></label>
+<label>Department (optional)<input id="mdept" value="Operations"></label>
+<label>Participants<input id="mpeople" value="Anna, Theo, Iris"></label>
+<small>From transcript speakers · Editable</small>
+</div>
+<div class="panel"><div class="row" style="justify-content:space-between"><strong>Meeting transcript</strong><small><span id="mode">Saved sample</span></small></div>
+<textarea id="notes" aria-label="Meeting transcript" placeholder="Paste your transcript here, one speaker per line."></textarea><div class="notice" id="warning" hidden>Above 10,000 tokens. Accuracy may decline and processing may cost more. Consider shortening the transcript.</div>
+<div class="row" style="justify-content:space-between"><strong id="tokens">Counting tokens…</strong><small>Recommended maximum 10,000</small></div>
+</div></div>
+<div class="row" style="justify-content:space-between"><small><span id="disclosure"></span></small><button hidden id="resume">Return to review</button><button id="run" class="primary rich">Extract action items →</button></div>
+</div>
+<div id="wait" hidden class="screen">
+<div class="panel wide"><h2>Processing your meeting</h2>
+<div class="track"><div id="meter"></div></div>
+<div class="row" style="justify-content:space-between"><small>Estimated progress</small><strong id="estimate"></strong></div>
+<div id="stages" aria-live="polite"></div>
+<small>Keep this tab open. You can browse saved files in Meeting history.</small></div>
+</div>
+<div id="workspace" hidden>
+<div class="row title"><div><h2 id="reviewtitle">Factory retrofit</h2><small><span id="source"></span></small></div><div class="row"><button id="back">Meeting details</button></div></div>
+<div class="bar"><div aria-live="polite"><strong id="ready"></strong><span id="excluded"></span></div><button class="primary" id="summary">Preview export →</button></div>
+<main>
+<section><div class="head row"><strong>Transcript</strong><small id="ref"></small></div><div id="warn" hidden class="notice">No exact supporting passage found. Check the transcript.</div><div class="pane" id="talk"></div></section>
+<section><div class="head row"><strong id="total">Action items</strong><select id="filter" aria-label="Filter action items"><option>All</option><option>Pending</option><option>Resolved</option></select></div><div class="pane" id="items"></div></section>
+</main>
+<footer><span id="progress" aria-live="polite"></span><div class="row"><button id="undo" disabled>Undo removal</button></div></footer>
+<div class="follow" hidden id="output"></div>
+</div>
+</div><script src="/ui/app.js"></script></body></html>

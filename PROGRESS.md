@@ -2,6 +2,12 @@
 
 The local web app and two-extractor workflow are implemented. Start with [setup](RUN.md), [the architecture](PROJECT.md#current-system-design) and [the recovery comparison](evals/SOL_RECOVERY.md). Earlier lessons in the project plan describe the build sequence. The current app always uses two extractors in live mode.
 
+## User Mode on feature/mvp-user-mode
+
+The local app now opens in User Mode. Review starts with all cards pending. People can check evidence, edit, remove and resolve tasks, review questions and export a follow-up. Folder access is opt-in. See [the local workflow](START.md). The Engineering Lab remains available separately. Prompts, model routing and evaluation thresholds are unchanged.
+
+Offline coverage includes packaged browser checks for the saved sample, simulated provider success and failure, simulated folder storage, meeting file round trips and all three document downloads. These checks measure product behavior only. Checkpoint 03 limitations still apply.
+
 ## Current checkpoint
 
 **[Checkpoint 03 - Known limitation](evals/CHECKPOINT_03.md#known-limitation)** - The tracker can present suggestions as unflagged tasks. Check every card before sharing. Private MVP usability testing proceeds with the current prompts and architecture. Further investigation is deferred to version 2.0.

@@ -14,11 +14,88 @@ from werkzeug.serving import make_server
 from build_mvp import ARCHIVE, FILES
 
 
+def user_review(page, url):
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("dialog", lambda d: d.accept())
+    page.goto(url)
+    # Emulate the directory picker without touching the tester's real files.
+    page.evaluate("""() => {
+        const files = new Map()
+        window.showDirectoryPicker = async () => ({
+            name: "Test folder",
+            values: () => files.values(),
+            getFileHandle: async name => {
+                if (!files.has(name)) {
+                    let text = ""
+                    files.set(name, {kind:"file", name,
+                        getFile:async()=>new File([text],name),
+                        createWritable:async()=>({write:async value=>text=value,close:async()=>{}})
+                    })
+                }
+                return files.get(name)
+            }
+        })
+    }""")
+    page.locator("#history").click()
+    page.locator("#connect").click()
+    page.locator("#run").click()
+    expect(page.locator("#summary")).to_be_disabled()
+    expect(page.locator("#talk mark")).to_contain_text("floor plan")
+    expect(page.locator("#items")).to_contain_text("contractor")
+    first = page.locator("article:not(.notice)").first
+    first.get_by_text("Edit", exact=True).click()
+    first.locator("input").nth(1).fill("Ravi")
+    first.get_by_text("Save", exact=True).click()
+    first.get_by_text("Resolve", exact=True).click()
+    first.locator("input").fill("Private note")
+    first.get_by_text("Enter").click()
+    first.get_by_text("Remove").click()
+    expect(page.locator("#summary")).to_be_disabled()
+    page.locator("#undo").click()
+    page.locator("#summary").click()
+    sheet = page.locator("#output")
+    expect(sheet).to_contain_text("Ravi")
+    expect(sheet).not_to_contain_text("Private note")
+    expect(sheet).not_to_contain_text("access list")
+    for name in ("Word", "Excel", "PDF"):
+        with page.expect_download() as event:
+            sheet.get_by_text("Download " + name).click()
+        assert event.value.path().stat().st_size > 500
+    with page.expect_download() as event:
+        page.locator("#download").click()
+    page.locator("#back").click()
+    page.locator("#new").click()
+    page.locator("#history").click()
+    page.locator("#archive button").first.click()
+    expect(page.locator("#items")).to_contain_text("Private note")
+    page.locator("#back").click()
+    page.locator("#new").click()
+    page.locator("#file").set_input_files(event.value.path())
+    expect(page.locator("#items")).to_contain_text("Private note")
+    page.locator("#back").click()
+    page.locator("#new").click()
+    page.locator("#notes").fill("Tim: I will send notes.")
+    expect(page.locator("#mpeople")).to_have_value("Tim")
+    page.route("**/extract", lambda r: r.fulfill(status=502, json={"error":"Retry later"}))
+    page.locator("#run").click()
+    expect(page.locator("#error")).to_have_text("Retry later")
+    expect(page.locator("#notes")).to_have_value("Tim: I will send notes.")
+    page.unroute("**/extract")
+    page.route("**/extract", lambda r: r.fulfill(json={"actions":[
+        {"task":"Send notes", "owner":"Tim", "evidence":["Tim: I will send notes."]}],
+        "manual_questions":["When?"]}))
+    page.locator("#run").click()
+    expect(page.locator("#items")).to_contain_text("When?")
+    expect(page.locator("#talk mark")).to_have_text("Tim: I will send notes.")
+    assert not errors, errors
+
+
 def review(page, url):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("dialog", lambda dialog: dialog.accept())
-    page.goto(url)
+    page.goto(url + "engineering")
     expect(page.locator("#duplicate-mode option:checked")).to_contain_text("35% context")
     page.locator("#sample").select_option("confirmed-and-unresolved")
     page.locator("#extract").click()
@@ -76,7 +153,7 @@ def main(channel):
         from app import app, luna_window
         assert Path(app.root_path).resolve() == root.resolve()
         assert luna_window().limit == app.config["LUNA_CONTEXT_TOKENS"] * 35 // 100
-        with patch.dict(os.environ, OPENAI_API_KEY=""), patch(
+        with patch("shadow.count_tokens", side_effect=len), patch.dict(os.environ, OPENAI_API_KEY=""), patch(
                 "requests.post", side_effect=AssertionError("Provider calls forbidden")) as post:
             result = app.test_client().post("/extract", json={
                 "model": "gpt-4.1-mini", "second_model": "gpt-4.1", "transcript": "A sample"})
@@ -88,6 +165,7 @@ def main(channel):
                     with sync_playwright() as playwright:
                         browser = playwright.chromium.launch(channel=channel, headless=True)
                         review(browser.new_page(), f"http://127.0.0.1:{server.server_port}/")
+                        user_review(browser.new_page(), f"http://127.0.0.1:{server.server_port}/")
                         browser.close()
                 finally:
                     server.shutdown()

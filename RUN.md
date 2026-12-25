@@ -7,6 +7,7 @@ Use Python 3.10+ and Git. From a new machine, clone the project directly.
 ```sh
 git clone https://github.com/chou6716/meeting-action-tracker.git
 cd meeting-action-tracker
+git switch feature/mvp-user-mode
 python -m venv .venv
 ```
 
@@ -20,7 +21,7 @@ python evals/routing.py
 python app.py
 ```
 
-Open [the local app](http://127.0.0.1:56118/). Stop the server with Ctrl+C. The tests and saved samples work without credentials. If using the portfolio instead, clone `https://github.com/chou6716/AI_Projects.git` with `--recurse-submodules` and enter its `meeting-action-tracker` directory before creating the environment.
+Open [the local app](http://127.0.0.1:56118/). See [the User Mode walkthrough](START.md) for review, storage and exports. Stop the server with Ctrl+C. The tests and saved samples work without credentials. If using the portfolio instead, clone `https://github.com/chou6716/AI_Projects.git` with `--recurse-submodules` and enter its `meeting-action-tracker` directory before creating the environment.
 
 ## Build the local MVP
 

@@ -5,6 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "runs" / "build" / "meeting-action-tracker.zip"
 FILES = (
+    "ui/index.html", "ui/app.js", "user_mode.py", "followup.py",
     "START.md", "requirements.txt", "index.html", "app.py", "evals/routing.py",
     "batch_reconciliation.py", "commitments.py", "deadline_cues.py", "debate.py",
     "dedup.py", "graph_batching.py", "hybrid.py", "jaccard.py", "matching.py",

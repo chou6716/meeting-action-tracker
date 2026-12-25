@@ -4,7 +4,7 @@
 
 **Checkpoint 02** - [Performance by input length](evals/checkpoint-02-tokens/README.md). The provisional operating boundary is **10,000 input tokens inclusive**. Longer inputs remain exploratory.
 
-**Offline prototype snapshot.** This checkout contains the experimental 5,000-token router. Use [the main checkpoint](https://github.com/chou6716/meeting-action-tracker/tree/checkpoint-01) for the private application. The standard app description below refers to that baseline.
+**Private MVP - User Mode.** Follow [setup](RUN.md) and [the review walkthrough](START.md). The local app opens with a saved example. Engineering Lab is available at /engineering. The historical probes below are separate offline experiments.
 
 After installing requirements and running the vocabulary setup in [RUN.md](RUN.md), use the following local probes. They block outbound requests, substitute scripted provider responses and use a private trace collector. The grid CSV goes under the ignored runs directory.
 

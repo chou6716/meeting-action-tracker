@@ -26,8 +26,12 @@ from token_budget import LunaWindow
 import dedup
 from jaccard import reconcile
 
+from user_mode import ui, participants, progress, track_progress
+
 ROOT = Path(__file__).resolve().parent
+
 app = Flask(__name__, static_folder=None)
+app.register_blueprint(ui)
 app.config.update(
     LUNA_CONTEXT_TOKENS=int(os.getenv("TERRA_CONTEXT_TOKENS", os.getenv("LUNA_CONTEXT_TOKENS", LunaWindow.context_tokens))),
     TRUSTED_HOSTS=["127.0.0.1", "localhost"],
@@ -347,6 +351,11 @@ def recover_extraction(stall, transcript, key, mandatory):
 
 @app.get("/")
 def home():
+    return send_file(ROOT / "ui" / "index.html")
+
+
+@app.get("/engineering")
+def engineering():
     return send_file(ROOT / "index.html")
 
 
@@ -363,11 +372,13 @@ def token_count():
         count = shadow.count_tokens(data["transcript"])
     except RuntimeError:
         return jsonify(error="Local tokenizer unavailable."), 503
-    return jsonify(input_tokens=count, limit=PROVISIONAL_TOKEN_LIMIT,
+    extra = {"participants": participants(data["transcript"])} if data.get("include_participants") is True else {}
+    return jsonify(input_tokens=count, **extra, limit=PROVISIONAL_TOKEN_LIMIT,
                    over_limit=count > PROVISIONAL_TOKEN_LIMIT)
 
 
 @app.post("/extract")
+@track_progress
 def review_notes():
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or data.get("model") not in MODELS:
@@ -419,6 +430,7 @@ def review_notes():
             with stage("Normalize transcript"):
                 extractor = extractor_for(transcript)
             try:
+                progress(1)
                 result = extract_pair(extractor, transcript, (data["model"], second_model), key,
                                       mandatory=mandatory, weighted=weighted)
             except ExtractorStall as stall:
@@ -426,9 +438,11 @@ def review_notes():
                 for label in stall.stalled:
                     density.record("extractor_" + label.lower(), status="stalled")
                 density.record("sol_recovery", status="failed")
+                progress(2)
                 reviewed = recover_extraction(stall, transcript, key, mandatory)
                 density.record("sol_recovery", len(reviewed["actions"]))
             else:
+                progress(2)
                 if targeted:
                     density.record("debated", status="failed")
                     debate(result, transcript, (data["model"], second_model), key,
@@ -447,6 +461,7 @@ def review_notes():
                     stats.update(status=info["status"], requested=info["requested"],
                                  cross_card_links=len(info.get("links", [])),
                                  predicted=sum(len(a["predictions"]) for a in reviewed["actions"]))
+            progress(3)
             with stage("Duplicate screening", model=duplicate_model) as stats:
                 output = (hybrid.reconcile(reviewed, transcript, key, structured_request, duplicate_model,
                                            graph_budget=(luna_window()
@@ -459,6 +474,7 @@ def review_notes():
                              threshold=check.get("threshold"), candidates=len(check.get("pairs", [])),
                              compound_candidates=len(check.get("compound_pairs", [])),
                              scored=len(scores), pair_scores=scores[:50], removed=check.get("removed", 0))
+            progress(4)
             with stage("Prepare results") as stats:
                 stats["questions"] = len(output.get("questions", []))
                 record_review_metrics(stats, output["actions"], mandatory)
