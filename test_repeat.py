@@ -20,11 +20,15 @@ class RepeatTests(unittest.TestCase):
                 app.hybrid, "reconcile", side_effect=lambda reviewed, *a, **kw: reviewed
         ) as reconcile, patch.object(app, "debate") as debate:
             row = run_case(client, {"id": "example", "transcript": "Tim: I'll send the memo."},
-                           1, "gpt-6.2-sol", True, hybrid_model="gpt-6-luna")
+                           1, "gpt-6.2-sol", True, hybrid_model="gpt-6.1-terra")
         self.assertEqual(row["status"], 200)
         debate.assert_called_once()
-        self.assertEqual(reconcile.call_args.args[4], "gpt-6-luna")
+        self.assertEqual(reconcile.call_args.args[4], "gpt-6.1-terra")
         self.assertEqual(reconcile.call_args.kwargs["graph_budget"].limit, app.app.config["LUNA_CONTEXT_TOKENS"] * 35 // 100)
+
+    def test_terra_pricing(self):
+        usage = dict(input_tokens=100, input_tokens_details=dict(cached_tokens=20), output_tokens=5)
+        self.assertAlmostEqual(measure("gpt-6.1-terra", usage), 106 / 1_000_000)
 
     def test_luna_long_context_pricing(self):
         for tokens, factor in [(272000, 1), (272001, 2)]:

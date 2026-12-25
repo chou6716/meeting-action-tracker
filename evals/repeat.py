@@ -24,7 +24,8 @@ from evals.routing import AGREEMENT_THRESHOLD
 
 # Standard USD per million input, cached input and output tokens.
 # https://developers.openai.com/api/docs/models/{model}
-RATES = {"gpt-6-luna": (0.10, 0.01, 0.50), "gpt-4.1-mini": (0.40, 0.10, 1.60), "gpt-4.1": (2, 0.50, 8),
+RATES = {"gpt-6.1-terra": (1, 0.05, 5),
+         "gpt-6-luna": (0.10, 0.01, 0.50), "gpt-4.1-mini": (0.40, 0.10, 1.60), "gpt-4.1": (2, 0.50, 8),
          reviewer.SOL: (2, 0.10, 10), "text-embedding-3-small": (0.02, 0, 0)}
 
 

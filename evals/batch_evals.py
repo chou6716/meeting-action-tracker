@@ -1,4 +1,4 @@
-"""Controlled duplicate-stage benchmark. Offline by default, paid Luna with --live."""
+"""Controlled duplicate-stage benchmark. Offline by default, paid duplicate review with --live."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
@@ -97,7 +97,7 @@ def run(shape, n, mode, limit, key, live):
                 status=check["status"], calls=len(sizes), peak=max(sizes, default=0),
                 input_tokens=sum(s["input_tokens"] for s in usage),
                 output_tokens=sum(s["output_tokens"] for s in usage),
-                usd=sum(measure("gpt-6-luna",s) for s in usage),
+                usd=sum(measure(app.dedup.MODEL,s) for s in usage),
                 seconds=round(elapsed,4), **{k:v for k,v in check.get("batching",{}).items()
                                              if k != "calls"})
 

@@ -42,7 +42,7 @@ In **Engineering Lab**, watch each node start, complete, or fail in real time. S
 
 Keep a single continuous commitment from one owner on one card, including unrelated actions, audiences and objects. Preserve every action. Split different deadlines, different owners and independently expressed commitments. Deduplicate repeated wording separately.
 
-Both extractors and the reviewers share the policy in commitments.py. Sol can give split tasks the same complete description in one batch. Luna can join complementary cards supported by one coordinated sentence even below the duplicate similarity cutoff. This can increase reviewer calls. The ordinary duplicate cutoff remains 0.75. The organizer can inspect the source cards.
+Both extractors and the reviewers share the policy in commitments.py. Sol can give split tasks the same complete description in one batch. Terra can join complementary cards supported by one coordinated sentence even below the duplicate similarity cutoff. This can increase reviewer calls. The ordinary duplicate cutoff remains 0.35. The organizer can inspect the source cards.
 
 The development suite now has 48 meetings and 59 expected commitments. Six references changed and six contrast cases were added. Score a compound task only when every required action is preserved. Earlier reports used the old references. Rescore before comparing across reference versions.
 
@@ -50,7 +50,7 @@ The development suite now has 48 meetings and 59 expected commitments. Six refer
 
 See [Checkpoint 01](CHECKPOINT.md) for the separate workload-routing proposal, trace experiments, benchmark versions and constraints.
 
-The private MVP uses [D3B-3 with SOL recovery](evals/SOL_RECOVERY.md) and [dynamic Luna batching](RUN.md#luna-context-allowance). The optional field reviewer and duplicate reviewer can be selected independently. Timeout recovery and unsupported question repair always use GPT-6.2 SOL. When both jobs involve SOL, ordinary field review and question repair share one request.
+The private MVP uses [D3B-3 with SOL recovery](evals/SOL_RECOVERY.md) and [dynamic Terra batching](RUN.md#terra-context-allowance). The optional field reviewer and duplicate reviewer can be selected independently. Timeout recovery and unsupported question repair always use GPT-6.2 SOL. When both jobs involve SOL, ordinary field review and question repair share one request.
 
 If either extractor times out, SOL rereads the original transcript with any surviving draft, checks omissions and returns a corrected list. This path skips pair matching and debate. The app verifies source passages, marks predictions and routes uncertain fields to human confirmation. If SOL cannot determine a question, the unverified draft appears separately for manual inspection. A technical failure of SOL recovery or adjudication stops the current request with a system error. Other extractor failures such as authentication errors still stop extraction.
 
@@ -115,14 +115,14 @@ flowchart TD
     L -->|Yes| K[Merge locally and retain source cards]
     K --> O
     L -->|No| X{Compound candidate or supported Sol link?}
-    X -->|Yes| GB{Fits 35% of Luna context including output reserve?}
+    X -->|Yes| GB{Fits 35% of Terra context including output reserve?}
     X -->|No| M{Compatible owner, deadline and recipient?}
     M -->|No| O
-    M -->|Yes| Z{Cosine ≥ 0.75?}
+    M -->|Yes| Z{Cosine ≥ 0.35?}
     Z -->|Yes| GB
-    GB -->|Yes| U[One Luna request]
+    GB -->|Yes| U[One Terra request]
     GB -->|No| GP[Pack components and split oversized graphs with shared card IDs]
-    GP --> GL[Luna reviews each batch with the full transcript]
+    GP --> GL[Terra reviews each batch with the full transcript]
     GP -->|Pair cannot fit| H
     GL --> GR[Reconcile overlaps and recheck conflicts that fit]
     GR -->|Unresolved or failed| H
@@ -160,7 +160,7 @@ Merge groups only if every pair qualifies, all share a verified source, owners a
 
 ### Default duplicate screening
 
-After field review, safe exact duplicates can merge locally. Source-backed reviewer links and compound candidates go directly to the hybrid reviewer. Luna receives the full original transcript and candidate cards. A replacement requires both reviewers to select the same active card and evidence covering both. The previous card remains in the history. Failed validation retains both cards for confirmation. Remaining candidates need a known matching owner, equal deadlines (including two unknowns) and no conflicting known recipients. Embed these pairs in one batch. A score of at least 0.75 qualifies a pair for conditional Luna review. Shared evidence or dates alone cannot trigger it. Python validates group membership, metadata and verbatim supporting quotes. Preserve pending fields and mandatory confirmation. See [the paired comparison](evals/LUNA.md).
+After field review, safe exact duplicates can merge locally. Source-backed reviewer links and compound candidates go directly to the hybrid reviewer. Terra receives the full original transcript and candidate cards. A replacement requires both reviewers to select the same active card and evidence covering both. The previous card remains in the history. Failed validation retains both cards for confirmation. Remaining candidates need a known matching owner, equal deadlines (including two unknowns) and no conflicting known recipients. Embed these pairs in one batch. A score of at least 0.35 qualifies a pair for conditional Terra review. Shared evidence or dates alone cannot trigger it. Python validates group membership, metadata and verbatim supporting quotes. Preserve pending fields and mandatory confirmation. See [the paired comparison](evals/LUNA.md).
 
 ### Routing checkpoint
 
@@ -194,9 +194,9 @@ Optional design exercise for the advanced track. Keep it separate from MVP relea
 
 **Design question** — When four model roles read the same 20,000-token meeting, which work can they share?
 
-1. Trace a transcript through both extractors, debate, SOL and Luna. Distinguish shared source text from model-specific key and value (KV) states. Explain why a transcript ID alone cannot give different models a shared prompt cache.
+1. Trace a transcript through both extractors, debate, SOL and Terra. Distinguish shared source text from model-specific key and value (KV) states. Explain why a transcript ID alone cannot give different models a shared prompt cache.
 2. Inspect the prompt order in `debate.py` and cached-token accounting in `evals/repeat.py`. Predict which prefixes can match between rounds. Compare predictions with reported cached tokens, cost and latency on synthetic development meetings.
-3. Compare the current multi-model design with agents using one model and a stable prefix. Check for shared mistakes, including commitments both extractors miss. Explore shared retrieval for SOL and Luna using a late ownership transfer as a test of missing context.
+3. Compare the current multi-model design with agents using one model and a stable prefix. Check for shared mistakes, including commitments both extractors miss. Explore shared retrieval for SOL and Terra using a late ownership transfer as a test of missing context.
 4. Sketch how the Batch API could group independent offline requests. Match outputs by request ID before starting dependent rounds. Measure interactive latency separately.
 
 **Checkpoint** — Draw both designs and recommend which work to reuse. Support the decision with cost per meeting, latency, precision, recall and human review rate. Distinguish observed savings from theoretical estimates.

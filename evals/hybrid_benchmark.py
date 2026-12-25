@@ -133,8 +133,8 @@ def main():
             original=draft["actions"]
             start=perf_counter()
             if mode=="hybrid": hybrid.reconcile(draft,q,key,app.structured_request)
-            if mode=="conditional-luna": hybrid.reconcile(draft,q,key,app.structured_request,dedup.MODEL)
-            if mode=="luna": dedup.check_duplicates(draft,q,key,app.structured_request)
+            if mode=="conditional-luna": hybrid.reconcile(draft,q,key,app.structured_request,"gpt-6-luna")
+            if mode=="luna": dedup.check_duplicates(draft,q,key,app.structured_request,"gpt-6-luna")
             if mode=="rules": reconciliation.reconcile(draft)
             if mode in ("jaccard","jaccard70"):
                 jaccard.reconcile(draft, threshold=0.70 if mode=="jaccard70" else 0.80)

@@ -13,7 +13,7 @@ import jaccard
 import matching
 from reconciliation import combine, identity, covers_cards
 
-COSINE_FLOOR = 0.75
+COSINE_FLOOR = 0.35
 ERRORS = (requests.RequestException, ValueError, TypeError, KeyError, AttributeError)
 PROMPT = dedup.PROMPT + "\n" + POLICY + """
 Read the entire original transcript independently, including later corrections.
@@ -70,7 +70,7 @@ def confirmed_replacement(group, members, transcript, recommendations):
 
 
 def reviewer_card(card):
-    """Keep UI-only debate provenance out of Luna's benchmarked input."""
+    """Keep UI-only debate provenance out of the duplicate review input."""
     payload = card.copy()
     payload.pop("source_extractor", None)
     if "agreement" in payload:

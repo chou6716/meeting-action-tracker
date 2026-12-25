@@ -1,4 +1,4 @@
-"""Luna context policy and historical byte budgets for fixed replays."""
+"""Duplicate review context policy and historical byte budgets for fixed replays."""
 from dataclasses import dataclass
 from functools import lru_cache
 import json
@@ -12,7 +12,7 @@ import tiktoken
 
 @dataclass(frozen=True)
 class LunaWindow:
-    # https://developers.openai.com/api/docs/models/gpt-6-luna
+    # https://developers.openai.com/api/docs/models/gpt-6.1-terra
     context_tokens: int = 1_050_000
     target_percent: int = 40
     margin_points: int = 5
@@ -26,7 +26,7 @@ class LunaWindow:
                 or type(self.target_percent) is not int or not 1 <= self.target_percent <= 100
                 or type(self.margin_points) is not int or not 0 <= self.margin_points < self.target_percent
                 or self.limit < 1):
-            raise ValueError("Invalid Luna context policy")
+            raise ValueError("Invalid duplicate context policy")
 
     @property
     def limit(self):
@@ -97,4 +97,4 @@ if __name__ == "__main__":
     tiktoken.get_encoding("o200k_base")
     if local_encoding() is None:
         raise SystemExit("Enable a writable tiktoken cache before setup.")
-    print("Luna tokenizer ready")
+    print("Duplicate review tokenizer ready")

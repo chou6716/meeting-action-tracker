@@ -4,17 +4,21 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 
 ## Current checkpoint
 
+The selected architecture uses GPT-6.1 Terra for duplicate review at cosine >= 0.35. We chose 0.35 over 0.40 to give Terra a chance to catch borderline duplicates in new meetings. The extra 23 pairs in the replay cost additional review work with no observed gain in duplicate coverage. Passing the threshold sends a compatible pair for review and never authorizes a merge by itself. SOL field review and recovery are unchanged. The frozen RC1 results still describe Luna at 0.75.
+
+On six selected meetings with fixed upstream predictions and fresh duplicate review calls at 0.35, Terra returned six valid plans and left six scored duplicates. Luna returned four valid plans and left 37. Estimated review costs totaled $0.211 and $0.030 respectively. This comparison isolates the duplicate stage. A separate offline replay of 356 scored pairs found 46 reference-matched duplicate pairs at both 0.40 and 0.35, with 184 and 207 candidates respectively. The effect of 0.40 on live Terra decisions remains unmeasured.
+
 [Pre-live benchmark candidate](STRESS_RC1.md) documents the balanced 62-case suite, offline diagnostics and live boundary. Checkpoint 02 remains open until live results are reviewed.
 
 [Checkpoint 01](CHECKPOINT.md) freezes the historical stress baseline, private app and offline workload prototype separately. Resume from the tagged version appropriate to the question. [Interview evidence and LinkedIn draft](CASE_STUDY.md) · [Reviewed results](evals/CHECKPOINT_01.md). No new live validation or public deployment is implied.
 
 After the engineering MVP release decision, begin [product usability](PROJECT.md#product-usability-after-the-engineering-mvp) with a portable summary of reviewed actions and outstanding decisions.
 
-[D3B with a three-round cap](evals/D3B.md) now uses [dynamic Luna batching](RUN.md#luna-context-allowance). Each request targets 35% of the configured window after subtracting a five percentage point margin. Verify cost and quality in a paired experiment before treating this as a validated boundary. [Graph 10K](evals/GRAPH_BATCHING.md) remains the historical byte-based baseline. Review the budget owner and duplicate regressions before further tuning. The previous five-round route reproduced all 48 development results offline. The current cap limits repeated disagreement to six additional model calls. Shared errors can still bypass Sol.
+[D3B with a three-round cap](evals/D3B.md) now uses [dynamic Terra batching](RUN.md#terra-context-allowance). Each request targets 35% of the configured window after subtracting a five percentage point margin. Verify cost and quality in a paired experiment before treating this as a validated boundary. [Graph 10K](evals/GRAPH_BATCHING.md) remains the historical byte-based baseline. Review the budget owner and duplicate regressions before further tuning. The previous five-round route reproduced all 48 development results offline. The current cap limits repeated disagreement to six additional model calls. Shared errors can still bypass Sol.
 
 Extended Sol + Luna was the previous architecture. The earlier [compound-policy hybrid](https://github.com/chou6716/meeting-action-tracker/tree/85857ee5d592f7e5da968f4dce3e68c6ed7acea8) remains available for comparison. Read the [paired stress test](evals/CROSS_CARD_STRESS.md) before comparing results. Both versions reproduced their 48 meeting outputs and 12 controlled reviewer outputs during offline verification with saved responses. Raw responses stay local.
 
-In one unresolved case, Bea's two descriptions of checking the figures scored 0.7322. Without a flag elsewhere, neither reviewer ran. The proposed shortcut for identical owner, deadline and evidence has not been implemented. Keep the 0.75 threshold unchanged pending evaluation.
+In one unresolved case, Bea's two descriptions of checking the figures scored 0.7322. Without a flag elsewhere, neither reviewer ran. The proposed shortcut for identical owner, deadline and evidence has not been implemented. RC1 used 0.75. This experiment lowers the inclusive duplicate-screening threshold to 0.35.
 
 ## Decisions to preserve
 
@@ -50,7 +54,7 @@ The working app uses NLTK before both extractors and a cosine floor of 0.85. Wei
 
 ## Duplicate screening
 
-The live UI sends possible compound actions directly to Luna. When field review runs, Sol compares all cards. Supported links can also reach Luna directly. Both reviewers receive the full transcript. Other compatible non-exact pairs require cosine similarity of at least 0.75. Local Jaccard 0.85 remains available. The [42-meeting comparison](evals/LUNA.md) used fixed upstream predictions and fresh duplicate-stage requests. The holdout remains reserved.
+The live UI sends possible compound actions directly to Terra. When field review runs, Sol compares all cards. Supported links can also reach Terra directly. Both reviewers receive the full transcript. Other compatible non-exact pairs require cosine similarity of at least 0.35. Local Jaccard 0.85 remains available. The [42-meeting comparison](evals/LUNA.md) used fixed upstream predictions and fresh duplicate-stage requests. The holdout remains reserved.
 
 ## Review observability
 

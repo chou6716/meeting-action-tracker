@@ -27,6 +27,30 @@ class HybridTests(unittest.TestCase):
         group = dict(ids=[1, 0], quote=self.note, reason="One obligation.", decision="merge")
         return json.dumps(dict(distinct_ids=[],groups=[group | changes]))
 
+    @patch("matching.cosine_similarity")
+    def test_screening_does_not_force_a_merge(self, similarity):
+        # Controlled scores test the routing boundary. Reviewer decisions are scripted.
+        for left, right, score, duplicate in (
+            ("Check slides for Bo", "Check slides", 0.64, True),
+            ("Review the deck", "Check slides", 0.35, True),
+            ("Check slides", "Check policies", 0.377, False),
+            ("Check proposals", "Check manuals", 0.396, False),
+        ):
+            with self.subTest(left=left, right=right):
+                lines = [f"Bo: I'll {task.lower()} Friday." for task in (left, right)]
+                if duplicate:
+                    lines = ["Bo: I'll check slides Friday."] * 2
+                cards = [card(task, owner="Bo", deadline="Friday", evidence=[line])
+                         for task, line in zip((left, right), lines)]
+                similarity.return_value = score
+                reply = (self.answer(quote=lines[0]) if duplicate else
+                         json.dumps(dict(distinct_ids=[0, 1], groups=[])))
+                request = Mock(return_value=reply)
+                result = hybrid.reconcile(dict(actions=cards), "\n".join(lines), "dummy", request)
+                request.assert_called_once()
+                self.assertEqual(result["deduplication"]["threshold"], 0.35)
+                self.assertEqual(len(result["actions"]), 1 if duplicate else 2)
+
     def test_local_duplicate_skips_provider(self):
         a = self.cards()[0]
         request = Mock()
@@ -87,20 +111,22 @@ class HybridTests(unittest.TestCase):
         for item in cards:
             item["deadline"] = "Friday"
         request = Mock()
-        with patch("matching.cosine_similarity", return_value=0.74):
+        with patch("matching.cosine_similarity", return_value=0.34):
             hybrid.reconcile(dict(actions=cards), self.note, "dummy", request)
         self.embed.assert_called_once()
         request.assert_not_called()
 
     @patch.dict(app.app.config, LUNA_CONTEXT_TOKENS=100_000)
-    def test_luna_default(self):
+    def test_terra_default(self):
         with patch.dict("os.environ", {"OPENAI_API_KEY": "dummy"}), patch(
             "app.extract_pair", return_value=dict(actions=self.cards())
         ), patch("app.structured_request", return_value=self.answer()) as call:
             response = app.app.test_client().post("/extract", json=dict(
                 transcript=self.note, model=app.MODELS[0], second_model=app.MODELS[1]))
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(call.call_args.args[1], dedup.MODEL)
+            self.assertEqual(call.call_args.args[1], "gpt-6.1-terra")
+            self.assertEqual(response.json["deduplication"]["model"], "gpt-6.1-terra")
+            self.assertEqual(response.json["deduplication"]["threshold"], 0.35)
             batch = response.json["deduplication"]["batching"]
             self.assertEqual((batch["budget"], batch["calls"]), (35_000, 1))
             self.assertEqual(batch["budget_percent"], 35)
@@ -109,7 +135,7 @@ class HybridTests(unittest.TestCase):
     @patch("matching.embed_tasks")
     @patch("matching.cosine_similarity")
     def test_inclusive_cosine_cutoff(self, similarity, embed):
-        for score, expected in [(0.7499, False), (0.75, True)]:
+        for score, expected in [(0.3499, False), (0.35, True), (0.40, True), (0.51, True), (0.64, True), (0.75, True)]:
             with self.subTest(score=score):
                 cards = self.cards()
                 cards[0]["evidence"] = ["Ash: I will file the contract."]

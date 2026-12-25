@@ -29,7 +29,7 @@ from jaccard import reconcile
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__, static_folder=None)
 app.config.update(
-    LUNA_CONTEXT_TOKENS=int(os.getenv("LUNA_CONTEXT_TOKENS", LunaWindow.context_tokens)),
+    LUNA_CONTEXT_TOKENS=int(os.getenv("TERRA_CONTEXT_TOKENS", os.getenv("LUNA_CONTEXT_TOKENS", LunaWindow.context_tokens))),
     TRUSTED_HOSTS=["127.0.0.1", "localhost"],
 )
 
