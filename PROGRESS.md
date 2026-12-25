@@ -8,7 +8,7 @@ The selected architecture uses GPT-6.1 Terra for duplicate review at cosine >= 0
 
 On six selected meetings with fixed upstream predictions and fresh duplicate review calls at 0.35, Terra returned six valid plans and left six scored duplicates. Luna returned four valid plans and left 37. Estimated review costs totaled $0.211 and $0.030 respectively. This comparison isolates the duplicate stage. A separate offline replay of 356 scored pairs found 46 reference-matched duplicate pairs at both 0.40 and 0.35, with 184 and 207 candidates respectively. The effect of 0.40 on live Terra decisions remains unmeasured.
 
-[Pre-live benchmark candidate](STRESS_RC1.md) documents the balanced 62-case suite, offline diagnostics and live boundary. Checkpoint 02 remains open until live results are reviewed.
+[Pre-live benchmark candidate](STRESS_RC1.md) documents the balanced 62-case suite, offline diagnostics and live boundary. [Checkpoint 02](evals/CHECKPOINT_02.md) records the completed Terra regression. A fresh Checkpoint 03 dataset has not been run.
 
 [Checkpoint 01](CHECKPOINT.md) freezes the historical stress baseline, private app and offline workload prototype separately. Resume from the tagged version appropriate to the question. [Interview evidence and LinkedIn draft](CASE_STUDY.md) · [Reviewed results](evals/CHECKPOINT_01.md). No new live validation or public deployment is implied.
 
