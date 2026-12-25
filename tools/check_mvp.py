@@ -19,6 +19,8 @@ def user_review(page, url):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("dialog", lambda d: d.accept())
     page.goto(url)
+    expect(page.locator('a[href*="engineering"]')).to_have_count(0)
+    expect(page.get_by_text("Engineering Lab")).to_have_count(0)
     # Emulate the directory picker without touching the tester's real files.
     page.evaluate("""() => {
         const files = new Map()
@@ -95,7 +97,7 @@ def review(page, url):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("dialog", lambda dialog: dialog.accept())
-    page.goto(url + "engineering")
+    page.goto(url)
     expect(page.locator("#duplicate-mode option:checked")).to_contain_text("35% context")
     page.locator("#sample").select_option("confirmed-and-unresolved")
     page.locator("#extract").click()
@@ -147,11 +149,22 @@ def review(page, url):
 def main(channel):
     with TemporaryDirectory() as folder, ZipFile(ARCHIVE) as package:
         assert sorted(package.namelist()) == sorted("meeting-action-tracker/" + f for f in FILES)
+        assert "index.html" not in FILES and "engineering.py" not in FILES
         package.extractall(folder)
         root = Path(folder) / "meeting-action-tracker"
         sys.path.insert(0, str(root))
         from app import app, luna_window
         assert Path(app.root_path).resolve() == root.resolve()
+        for path in ("/engineering", "/index.html", "/ui/../index.html"):
+            assert app.test_client().get(path).status_code == 404
+        sys.path.append(str(Path(__file__).resolve().parents[1]))
+        from engineering import create_lab
+        lab = create_lab("offline-check")
+        client = lab.test_client()
+        assert client.get("/").status_code == 401
+        assert client.get("/", auth=("engineer", "wrong")).status_code == 401
+        for path in ("/extract", "/token-count"):
+            assert client.post(path).status_code == 401
         assert luna_window().limit == app.config["LUNA_CONTEXT_TOKENS"] * 35 // 100
         with patch("shadow.count_tokens", side_effect=len), patch.dict(os.environ, OPENAI_API_KEY=""), patch(
                 "requests.post", side_effect=AssertionError("Provider calls forbidden")) as post:
@@ -164,7 +177,16 @@ def main(channel):
                 try:
                     with sync_playwright() as playwright:
                         browser = playwright.chromium.launch(channel=channel, headless=True)
-                        review(browser.new_page(), f"http://127.0.0.1:{server.server_port}/")
+                        with make_server("127.0.0.1", 0, lab) as private:
+                            worker = Thread(target=private.serve_forever, daemon=True)
+                            worker.start()
+                            try:
+                                page = browser.new_page(http_credentials={
+                                    "username": "engineer", "password": "offline-check"})
+                                review(page, f"http://127.0.0.1:{private.server_port}/")
+                            finally:
+                                private.shutdown()
+                                worker.join()
                         user_review(browser.new_page(), f"http://127.0.0.1:{server.server_port}/")
                         browser.close()
                 finally:

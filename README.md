@@ -4,7 +4,7 @@
 
 **Checkpoint 02** - [Performance by input length](evals/checkpoint-02-tokens/README.md). The provisional operating boundary is **10,000 input tokens inclusive**. Longer inputs remain exploratory.
 
-**Private MVP - User Mode.** Follow [setup](RUN.md) and [the review walkthrough](START.md). The local app opens with a saved example. Engineering Lab is available at /engineering. The historical probes below are separate offline experiments.
+**Private MVP - User Mode.** Follow [setup](RUN.md) and [the review walkthrough](START.md). The local app opens with a saved example. The [developer lab](RUN.md#developer-lab) runs separately and is excluded from the user package. The historical probes below are separate offline experiments.
 
 After installing requirements and running the vocabulary setup in [RUN.md](RUN.md), use the following local probes. They block outbound requests, substitute scripted provider responses and use a private trace collector. The grid CSV goes under the ignored runs directory.
 
@@ -43,7 +43,7 @@ Across 48 synthetic meetings both achieved 98.3% task precision and 100% recall 
 
 Run `python tools/build_mvp.py` to create `runs/build/meeting-action-tracker.zip`. The ZIP includes the application, saved examples and setup instructions. It excludes API credentials, experiment outputs and development datasets.
 
-Open `index.html` for the offline examples. For custom notes, start the [local Flask app](RUN.md), choose both models in Engineering Lab and select **Extract action items**. Live mode sends notes to OpenAI and incurs API charges. Use synthetic notes for experiments.
+Start the [local Flask app](RUN.md) to try saved examples or extract action items from custom notes. Live mode sends notes to OpenAI and incurs API charges. Use synthetic notes for experiments.
 
 ## How it works
 

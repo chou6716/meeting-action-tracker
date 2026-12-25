@@ -8,7 +8,7 @@ Review every task. Select a task or question to locate its evidence. Check for m
 
 **Meeting history** lets you connect a private local folder in supported browsers. Reconnect on each visit. The tracker saves reviews as plain JSON, including transcripts, evidence and comments. Check the saved status before leaving. Manage deletion and backups in the folder. Without folder access, use **Save meeting file** and **Open meeting file**. A manually opened file is a copy. Unsaved work disappears when the tab closes.
 
-[Engineering Lab](http://127.0.0.1:56118/engineering) keeps model selection and trace links separate. Live progress uses stage events in a single local server process. The percentage is an estimate. Short stages may pass between updates.
+Live progress uses stage events in a single local server process. The percentage is an estimate. Short stages may pass between updates.
 
 ## Setup
 
@@ -28,7 +28,7 @@ python app.py
 
 Open [the local tracker](http://127.0.0.1:56118/). Use synthetic notes. Live mode sends the transcript to OpenAI and incurs charges. Two extractors may debate up to three rounds below 5,000 input tokens or five on extended runs. SOL reviews unresolved fields and Terra reviews duplicate candidates. The setup command caches the tokenizer vocabulary. Live extraction requires the cached vocabulary. Check results for omissions, incorrect assignments and duplicates before copying.
 
-Standard model requests use a 5-second connection timeout and a 30-second read timeout. Extended runs allow longer read timeouts. These apply per request. SOL handles extractor timeouts and unverified questions even when optional field review is off. Check predicted values and manual questions against the original notes. If SOL fails, the app stops the current extraction and keeps the notes available for retry. The trace link opens the latest live request.
+Standard model requests use a 5-second connection timeout and a 30-second read timeout. Extended runs allow longer read timeouts. These apply per request. SOL handles extractor timeouts and unverified questions even when optional field review is off. Check predicted values and manual questions against the original notes. If SOL fails, the app stops the current extraction and keeps the notes available for retry.
 
 Running app.py enables OpenAI tracing for live runs. Set OPENAI_AGENTS_DISABLE_TRACING=1 before launch to disable export. Stop with Ctrl+C. This local development server has no user authentication and is intended for use on this computer only.
 

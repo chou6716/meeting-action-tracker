@@ -354,11 +354,6 @@ def home():
     return send_file(ROOT / "ui" / "index.html")
 
 
-@app.get("/engineering")
-def engineering():
-    return send_file(ROOT / "index.html")
-
-
 PROVISIONAL_TOKEN_LIMIT = 10_000
 
 
