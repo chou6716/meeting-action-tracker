@@ -1,0 +1,11 @@
+Meeting ID,Meeting title,Input tokens,Manual total seconds,AI-assisted total seconds including review and export,Returned cards,Accepted unchanged,Edited,Removed,Added manually,Estimated low USD,Estimated high USD,Actual USD,Notes
+U01,Marina slip check-in,2056,390,90,5,5,0,0,0,0.0015,0.163,0.0518,
+U02,Kayak race registration,2874,676,90,4,4,0,0,0,0.002,0.173,0.031,
+U03,Office mailroom,3260,750,60,2,2,0,0,0,0.022,0.178,0.0244,
+U04,Newspaper puzzle desk,4101,790,75,5,5,0,0,0,0.0027,0.189,0.046,
+U05,Online vintage watch shop,4445,820,60,3,3,0,0,0,0.0029,0.193,0.0707,
+U06,Mobile phone repair bench,5109,890,120,2,1,0,1,0,0.0033,0.273,0.1296,
+U07,Bookbinding workshop,5678,1096,70,4,4,0,0,0,0.0037,0.283,0.0705,
+U08,Sailing school lessons,5991,1206,90,2,2,0,0,0,0.0038,0.289,0.0561,
+U09,Craft fair knitting stall,6879,966,142,5,4,1,0,0,0.0044,0.304,0.1389,
+U10,Harbor fish market shift,7181,1130,59,3,3,0,0,0,0.0046,0.309,0.0716,
