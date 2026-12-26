@@ -28,7 +28,8 @@ These estimates value staff capacity. To estimate realized benefit, measure how 
 ## Quality and open questions
 
 - The tester accepted 33 of 35 returned cards unchanged (94.3%), edited one, removed one and added none. Eight of ten meetings required no reported card changes. Each row reconciles returned cards to accepted, edited and removed cards.
-- Acceptance measures the tester's decisions. It cannot establish precision, recall or omissions. The reference has 30 commitments, while 34 cards remained after review. U01 accounts for the four-card difference. Its reference contains one commitment to post an updated berth map, while the tester accepted five cards. Check the reviewed output against the source, including whether questions were counted. The log alone cannot distinguish a counting difference, a reference omission or unsupported tasks.
+- **U01 reconciled by human review.** The tester accepted all five cards unchanged. One explicit commitment to post the updated berth map matched the original reference. The tester judged the other four to be implied commitments. This explains why the ten meetings yielded 34 retained cards against 30 explicit reference commitments.
+- The original reference remains frozen. The four implied commitments are a post-test human judgment. The log does not include their individual wording or supporting passages. Acceptance alone cannot establish precision, recall or whether other commitments were missed.
 - U06 returned two cards against one reference and the tester removed one. U09 had one edit. Matching counts alone do not verify the retained tasks.
 - The tester confirmed the U03 lower estimate of $0.0022. Its actual cost of $0.0244 falls within the $0.0022 to $0.178 range.
 
