@@ -184,7 +184,7 @@ Start this phase after the private MVP release decision. The MVP retains its exi
 
 1. Build a portable meeting summary from the reviewed cards. Show resolved actions with owners and deadlines. Keep pending items and open questions separate so readers can see what still needs a decision.
 2. Start with formatted copy. Use pilot feedback to prioritize PDF, Excel and a copyable email draft. Generate each format from the same reviewed data without additional model calls or changes to extraction, recovery or review routing.
-3. Test with a meeting organizer. Have them correct an owner, remove a task and leave a question open. Check that the take-away summary preserves the correction, omits the removed task and keeps the question open. Measure time to prepare a shareable list and any edits needed after export separately from model precision and recall.
+3. Test with a meeting organizer. Have them correct an owner, remove a task and leave a question open. Check that the take-away summary preserves the correction, lists the removed task separately under Removed items and keeps the question open. Measure time to prepare a shareable list and any edits needed after export separately from model precision and recall.
 
 ## Advanced learning track
 

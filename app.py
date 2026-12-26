@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 import requests
+import extraction_cost
 from dotenv import dotenv_values
 from flask import Flask, jsonify, request, send_file
 from pydantic import BaseModel, ConfigDict, PrivateAttr, ValidationError
@@ -106,6 +107,7 @@ def structured_request(transcript, model, key, *, instructions, schema, name):
 
 
 def _structured_request(transcript, model, key, instructions, schema, name, stats):
+    record_cost = extraction_cost.begin(model)
     response = requests.post(
         "https://api.openai.com/v1/responses",
         headers={"Authorization": f"Bearer {key}"},
@@ -126,6 +128,7 @@ def _structured_request(transcript, model, key, instructions, schema, name, stat
     response.raise_for_status()
     payload = response.json()
     usage = payload.get("usage") or {}
+    record_cost(usage)
     for field in ("input_tokens", "output_tokens"):
         if isinstance(usage.get(field), int):
             stats[field] = usage[field]
@@ -368,12 +371,15 @@ def token_count():
     except RuntimeError:
         return jsonify(error="Local tokenizer unavailable."), 503
     extra = {"participants": participants(data["transcript"])} if data.get("include_participants") is True else {}
+    if data.get("include_cost") is True:
+        extra["cost_range_usd"] = extraction_cost.estimate(count)
     return jsonify(input_tokens=count, **extra, limit=PROVISIONAL_TOKEN_LIMIT,
                    over_limit=count > PROVISIONAL_TOKEN_LIMIT)
 
 
 @app.post("/extract")
 @track_progress
+@extraction_cost.track
 def review_notes():
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or data.get("model") not in MODELS:
@@ -484,6 +490,7 @@ def review_notes():
                     output["trace_id"] = trace_id
                 density.record("final", len(output["actions"]), span=stats)
                 output["density"] = metrics
+                output["extraction_usd"] = extraction_cost.total()
                 response = jsonify(output)
                 if trace_id:
                     record_outcome(outcome, output, stats)

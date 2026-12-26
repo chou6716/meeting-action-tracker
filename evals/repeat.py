@@ -22,33 +22,7 @@ import reviewer
 from evals.task_density import comparison
 from evals.routing import AGREEMENT_THRESHOLD
 
-# Standard USD per million input, cached input and output tokens.
-# https://developers.openai.com/api/docs/models/{model}
-RATES = {"gpt-6.1-terra": (1, 0.05, 5),
-         "gpt-6-luna": (0.10, 0.01, 0.50), "gpt-4.1-mini": (0.40, 0.10, 1.60), "gpt-4.1": (2, 0.50, 8),
-         reviewer.SOL: (2, 0.10, 10), "text-embedding-3-small": (0.02, 0, 0)}
-
-
-def measure(model, usage):
-    if not usage or model not in RATES:
-        return None
-    inp = usage.get("input_tokens", usage.get("prompt_tokens"))
-    if inp is None:
-        return None
-    cached = (usage.get("input_tokens_details") or {}).get("cached_tokens", 0)
-    output = usage.get("output_tokens", 0)
-    a, b, c = RATES[model]
-    total = (inp - cached) * a + cached * b + output * c
-    if model == reviewer.SOL:
-        details = usage.get("input_tokens_details") or {}
-        writes = details.get("cache_write_tokens_details") or {}
-        total += 0.50 * writes.get("ttl_30m_tokens", 0) + 3 * writes.get("ttl_12h_tokens", 0)
-    if model == "gpt-6-luna":
-        if inp > 272_000:
-            total = (2 * ((inp - cached) * a + cached * b) + 1.5 * output * c)
-        writes = (usage.get("input_tokens_details") or {}).get("cache_write_tokens_details") or {}
-        total += 0.025 * sum(writes.values())
-    return total / 1_000_000
+from extraction_cost import RATES, measure
 
 
 def development_cases(mvp=False):

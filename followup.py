@@ -24,6 +24,7 @@ class Item(TextFields):
     owner: str = Field(default="", max_length=2000)
     deadline: str = Field(default="", max_length=2000)
     resolved: bool = Field(strict=True)
+    removed: bool = Field(default=False, strict=True)
 
 
 class Meeting(TextFields):
@@ -42,14 +43,14 @@ class Meeting(TextFields):
 
 
 HEAD = ("Action item", "Owner", "Deadline", "Status")
-NOTE = "Prepared with AI assistance. Only resolved tasks are included."
+NOTE = "Prepared with AI assistance."
 
 
 def render_file(meeting, kind):
-    rows = [(i.task, i.owner or "Unassigned", i.deadline or "Unspecified", "Confirmed")
-            for i in meeting.items if i.resolved]
-    if not rows:
-        raise ValueError("Nothing resolved")
+    rows = [(i.task, i.owner or "Unassigned", i.deadline or "Unspecified",
+             "Removed" if i.removed else "Confirmed" if i.resolved else "Pending") for i in meeting.items]
+    if not rows and not meeting.questions:
+        raise ValueError("Nothing to export")
     stream = BytesIO()
     {"xlsx": spreadsheet, "docx": document, "pdf": pdf}[kind](meeting, rows, stream)
     stream.seek(0)
@@ -66,21 +67,28 @@ def document(m, rows, stream):
         p = doc.add_paragraph()
         p.add_run(label + ": ").bold = True
         p.add_run(value)
-    doc.add_heading("Confirmed action items", level=1)
-    table = doc.add_table(rows=0, cols=4)
-    table.style = "Light Shading Accent 1"
-    table.autofit = False
-    for col, size in zip(table.columns, [3, 1.15, 1.25, 1.1]):
-        col.width = Inches(size)
-    for row in [HEAD, *rows]:
-        cells = table.add_row().cells
-        for cell, value in zip(cells, row):
-            cell.text = value
-    table.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
+    def section(heading, entries):
+        doc.add_heading(heading, level=1)
+        table = doc.add_table(rows=0, cols=4)
+        table.style = "Light Shading Accent 1"
+        table.autofit = False
+        for col, size in zip(table.columns, [3, 1.15, 1.25, 1.1]):
+            col.width = Inches(size)
+        for row in [HEAD, *entries]:
+            cells = table.add_row().cells
+            for cell, value in zip(cells, row):
+                cell.text = value
+        table.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
+    if confirmed := [r for r in rows if r[-1] == "Confirmed"]:
+        section("Confirmed action items", confirmed)
     if m.questions:
         doc.add_heading("Outstanding questions", level=1)
         for q in m.questions:
             doc.add_paragraph(q, style="List Bullet")
+    if removed := [r for r in rows if r[-1] == "Removed"]:
+        section("Removed items", removed)
+    if pending := [r for r in rows if r[-1] == "Pending"]:
+        section("Unresolved items", pending)
     doc.add_paragraph(NOTE).runs[0].italic = True
     doc.save(stream)
 
@@ -109,11 +117,22 @@ def spreadsheet(m, rows, stream):
             height = max(height, sum(max(1, len(wrap(line, width-3))) for line in value.splitlines()))
         sheet.row_dimensions[sheet.max_row].height = min(405, 16*height+10)
 
-    add(HEAD, True)
-    for row in rows:
-        add(row)
-    sheet.freeze_panes = "A2"
-    sheet.auto_filter.ref = sheet.dimensions
+    confirmed = [r for r in rows if r[-1] == "Confirmed"]
+    if confirmed:
+        add(HEAD, True)
+        for row in confirmed:
+            add(row)
+        sheet.freeze_panes = "A2"
+        sheet.auto_filter.ref = sheet.dimensions
+    for status, heading in [("Removed", "Removed items"), ("Pending", "Unresolved items")]:
+        entries = [r for r in rows if r[-1] == status]
+        if entries:
+            if confirmed or (status == "Pending" and any(r[-1] == "Removed" for r in rows)):
+                sheet.append([""])
+            add([heading], True)
+            add(HEAD, True)
+            for row in entries:
+                add(row)
     sheet = wb.create_sheet("Meeting")
     widths = [24, 88]
     sheet.column_dimensions["A"].width, sheet.column_dimensions["B"].width = widths
@@ -158,19 +177,26 @@ def pdf(m, rows, stream):
     body = [line("MEETING FOLLOW-UP", 10, True, "#096A60"), Spacer(1, 6), line(m.title, 20, True),
             Spacer(1, 12)]
     body.extend(line(k + ": " + v) for k,v in m.metadata)
-    body.extend([Spacer(1, 18), line("Confirmed action items", 14, True), Spacer(1, 8)])
-    data = [[line(v, 9, True, "#FFFFFF") for v in HEAD]]
-    data.extend([line(v, 9) for v in row] for row in rows)
-    table = Table(data, colWidths=[220, 90, 105, 80], repeatRows=1, splitInRow=1)
-    table.setStyle(TableStyle([
-        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#08695F")),
-        ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.HexColor("#EFF6F6"), colors.white]),
-        ("VALIGN", (0,0), (-1,-1), "TOP"),
-        ("TOPPADDING", (0,0), (-1,-1), 8), ("BOTTOMPADDING", (0,0), (-1,-1), 8)]))
-    body.append(table)
+    def section(heading, entries):
+        body.extend([Spacer(1, 18), line(heading, 14, True), Spacer(1, 8)])
+        data = [[line(v, 9, True, "#FFFFFF") for v in HEAD]]
+        data.extend([line(v, 9) for v in row] for row in entries)
+        table = Table(data, colWidths=[220, 90, 105, 80], repeatRows=1, splitInRow=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#08695F")),
+            ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.HexColor("#EFF6F6"), colors.white]),
+            ("VALIGN", (0,0), (-1,-1), "TOP"),
+            ("TOPPADDING", (0,0), (-1,-1), 8), ("BOTTOMPADDING", (0,0), (-1,-1), 8)]))
+        body.append(table)
+    if confirmed := [r for r in rows if r[-1] == "Confirmed"]:
+        section("Confirmed action items", confirmed)
     if m.questions:
         body.extend([Spacer(1, 18), line("Outstanding questions", 14, True)])
         body.extend(line("- " + q) for q in m.questions)
+    if removed := [r for r in rows if r[-1] == "Removed"]:
+        section("Removed items", removed)
+    if pending := [r for r in rows if r[-1] == "Pending"]:
+        section("Unresolved items", pending)
     body.extend([Spacer(1, 18), line(NOTE, 9)])
     SimpleDocTemplate(stream, pagesize=A4, title=m.title, leftMargin=42, rightMargin=42,
                       topMargin=42, bottomMargin=42).build(body)

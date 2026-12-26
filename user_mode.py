@@ -65,7 +65,7 @@ def follow_up(kind):
         meeting = Meeting.model_validate(request.get_json(silent=True))
         data = render_file(meeting, kind)
     except (ValidationError, ValueError):
-        return jsonify(error="Check the meeting fields and resolve at least one task."), 400
+        return jsonify(error="Check the meeting fields and include at least one task or question."), 400
     response = send_file(data, download_name="Meeting follow-up." + kind, as_attachment=True)
     response.headers["Cache-Control"] = "no-store"
     return response

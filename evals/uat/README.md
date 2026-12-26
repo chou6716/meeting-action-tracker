@@ -2,23 +2,25 @@
 
 [Completed tester log](Manual-test-log_complete.csv)
 
-One tester timed both workflows for the same ten synthetic meetings, ranging from 2,056 to 7,181 input tokens. The assisted timer includes review and export. All ten meetings were faster with assistance. Across the ten, the tester finished **2 hours, 10 minutes and 58 seconds sooner**. This is a 90.2% reduction in total elapsed time.
+One tester compared ten synthetic meetings (U01–U10) ranging from 2,056 to 7,181 input tokens. To give the manual approach a favorable baseline, the tester timed **transcript reading only**. Despite its label, the CSV column “Manual total seconds” excludes drafting, checking and exporting a manual follow-up. The AI-assisted timer included review and export.
+
+The AI-assisted workflow took less time than reading alone in all ten cases. Across the ten, the difference was **2 hours, 10 minutes and 58 seconds**. The 90.18% figure compares the recorded intervals. A like-for-like comparison of two complete workflows would require timing manual follow-up preparation as well.
 
 ## Time and API spending
 
-| Input tokens | Meetings | Manual | Assisted | Time saved | Reduction | API cost |
+| Input tokens | Meetings | Reading alone | Assisted through export | Difference | Shorter by | API cost |
 |---|---:|---:|---:|---:|---:|---:|
 | Below 5,000 | 5 | 57m 06s | 6m 15s | 50m 51s | 89.1% | $0.2239 |
 | 5,000 and above | 5 | 1h 28m 08s | 8m 01s | 1h 20m 07s | 90.9% | $0.4667 |
 | All | 10 | 2h 25m 14s | 14m 16s | 2h 10m 58s | 90.2% | $0.6906 |
 
-The average meeting took 14m 31s manually and 1m 26s with assistance. The average time recovered was 13m 06s. Durations are rounded independently. The reduction uses 7,858 seconds saved divided by 8,714 manual seconds. All ten logged costs were within their recorded ranges.
+Reading alone averaged 14m 31s. The assisted workflow averaged 1m 26s. The average difference was 13m 06s. Durations are rounded independently. The percentage uses the 7,858-second difference divided by 8,714 seconds of reading. All ten logged costs were within their recorded ranges.
 
 ## What the time is worth
 
-Treat each timed second as occupied staff time. Multiply the difference in hours by the assumed hourly labor cost, then subtract reported API spending. The assisted column includes the full 856 seconds plus $0.6906. Review alone was not timed separately and must not be charged twice.
+This scenario values only the two timed intervals. It assumes each timed second occupied staff time and assigns no additional time to manual preparation. Multiply the difference in hours by the assumed hourly labor cost, then subtract reported API spending. The assisted column includes the full 856 seconds plus $0.6906. Review alone was not timed separately and must not be charged twice.
 
-| Assumed hourly cost | Manual labor | Assisted labor and API | Net capacity value | Per meeting |
+| Assumed hourly cost | Reading labor | Assisted labor and API | Estimated difference | Per meeting |
 |---|---:|---:|---:|---:|
 | $50 | $121.03 | $12.58 | $108.45 | $10.84 |
 | $80 | $193.64 | $19.71 | $173.93 | $17.39 |
@@ -32,6 +34,10 @@ These estimates value staff capacity. To estimate realized benefit, measure how 
 - The original reference remains frozen. The four implied commitments are a post-test human judgment. The log does not include their individual wording or supporting passages. Acceptance alone cannot establish precision, recall or whether other commitments were missed.
 - U06 returned two cards against one reference and the tester removed one. U09 had one edit. Matching counts alone do not verify the retained tasks.
 - The tester confirmed the U03 lower estimate of $0.0022. Its actual cost of $0.0244 falls within the $0.0022 to $0.178 range.
+
+## Unexpected benefit reported during review
+
+The tester found that outstanding questions surfaced issues they had overlooked while reading. The trial did not measure how often this happened or whether the questions changed a decision. See the [business value measures and external sample worksheet](BUSINESS_VALUE.md).
 
 ## How far the results generalize
 

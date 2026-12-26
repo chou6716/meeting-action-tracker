@@ -1,5 +1,7 @@
 # Development handoff
 
+**[Private MVP release candidate v1.0.0-rc.1](RELEASE_CANDIDATE.md)** includes the local app, evaluation results, financial dashboard and Excel model.
+
 The local web app and two-extractor workflow are implemented. Start with [setup](RUN.md), [the architecture](PROJECT.md#current-system-design) and [the recovery comparison](evals/SOL_RECOVERY.md). Earlier lessons in the project plan describe the build sequence. The current app always uses two extractors in live mode.
 
 ## User Mode on feature/mvp-user-mode
@@ -7,6 +9,14 @@ The local web app and two-extractor workflow are implemented. Start with [setup]
 The local app now opens in User Mode. Review starts with all cards pending. People can check evidence, edit, remove and resolve tasks, review questions and export a follow-up. Folder access is opt-in. See [the local workflow](START.md). The consumer server has no lab route. The separate developer process opens directly on loopback without credentials and is excluded from the user ZIP. Prompts, model routing and evaluation thresholds are unchanged.
 
 Offline coverage includes packaged browser checks for the saved sample, simulated provider success and failure, simulated folder storage, meeting file round trips and all three document downloads. These checks measure product behavior only. Checkpoint 03 limitations still apply.
+
+## Independent synthetic UAT
+
+The original local pilot and UAT datasets were retired. The replacement has 50 new routine meetings, with one to five explicit commitments per meeting. Each count has eight automated cases and two human cases. Each 550-token band from 2,000 through 7,500 contains four automated cases and one human case. The dataset and app files were hashed before execution. Keep the ten manual cases out of automated extraction. The two longest manual transcripts use simulated timestamps. Keep all transcripts, answer keys and raw results local.
+
+Live sequential User Mode backend run, 40/40 completed with trace IDs. One-to-one matching by commitment meaning, owner and deadline found 120 of 120 reference tasks on 122 returned cards. T07 had a reported plan outside the reference and T37 had a duplicate. AI review accepted 113 of 122 cards unchanged. Seven matched cards needed edits to remove inferred instructions. Thirty-four meetings needed no card changes. The 233 additional review questions were counted but not graded. Average processing time was 16.74 seconds and median was 11.97 seconds. All 38 complete usage totals fell within their estimates, totaling $2.3533 at project rates. T05 and T34 had incomplete usage. Generation was separate at approximately $0.46.
+
+Synthetic dialogue used authored commitment turns. This measures performance on explicit commitments. [Human review costs and accuracy limits](REVIEW_COSTS.md) documents the first tester observation, hourly cost assumptions and audit method. The [ten manual tests](evals/uat/README.md) are complete. The tester timed reading alone to give the manual approach a favorable baseline. Assisted time included review and export. Apply this distinction to the separate U11 log entry as well. The tester reported new questions worth considering. See the [business value proposal](evals/uat/BUSINESS_VALUE.md) for a separate external sample worksheet. No release decision or model changes were made.
 
 ## Current checkpoint
 

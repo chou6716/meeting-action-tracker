@@ -3,6 +3,7 @@
 from math import isfinite, sqrt
 
 import requests
+import extraction_cost
 
 from tracker_tracing import stage
 
@@ -47,6 +48,7 @@ def embed_tasks(texts, key):
 
 
 def _embed_tasks(texts, key):
+    record_cost = extraction_cost.begin(EMBEDDING_MODEL)
     response = requests.post(
         "https://api.openai.com/v1/embeddings",
         headers={"Authorization": f"Bearer {key}"},
@@ -54,7 +56,9 @@ def _embed_tasks(texts, key):
         timeout=(5, 30),
     )
     response.raise_for_status()
-    rows = sorted(response.json()["data"], key=lambda row: row["index"])
+    payload = response.json()
+    record_cost(payload.get("usage"))
+    rows = sorted(payload["data"], key=lambda row: row["index"])
     if [row["index"] for row in rows] != list(range(len(texts))):
         raise ValueError("Missing embeddings")
     return {text: row["embedding"] for text, row in zip(texts, rows)}

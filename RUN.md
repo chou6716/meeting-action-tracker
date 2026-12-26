@@ -23,6 +23,12 @@ python app.py
 
 Open [the local app](http://127.0.0.1:56118/). See [the User Mode walkthrough](START.md) for review, storage and exports. Stop the server with Ctrl+C. The tests and saved samples work without credentials. If using the portfolio instead, clone `https://github.com/chou6716/AI_Projects.git` with `--recurse-submodules` and enter its `meeting-action-tracker` directory before creating the environment.
 
+## Extraction costs
+
+User Mode shows a planning range on the Meeting screen. The low scenario uses the two cached extractor input rates, 500 tokens of prompt overhead and no additional stages. The high scenario allows for 12 candidate cards, full debate, SOL, embeddings and one Terra batch. Recovery takes the place of debate and field review on the timeout path. These scenarios are estimates, not spending limits. Model outputs, batching, retries initiated by a user and changes in prices can move costs outside the range.
+
+Review and Follow-up show the current extraction's token cost in USD using recorded usage and the rate table in extraction_cost.py. This is a calculation at project rates, not a reconciled invoice. Missing usage or an unpriced call makes the amount unavailable. Saved samples are free. There is no export fee.
+
 ## Developer lab
 
 Run **python engineering.py** and open http://127.0.0.1:56121/ directly. The lab listens only on loopback. Anyone using this computer can access it while it runs, including features that use API credits. Use a trusted workstation and stop the process when finished.

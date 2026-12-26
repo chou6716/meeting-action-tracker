@@ -1,5 +1,7 @@
 # Meeting Action Tracker
 
+**[Private MVP release candidate v1.0.0-rc.1](RELEASE_CANDIDATE.md)** includes the local app, evaluation results, financial dashboard and Excel model.
+
 **[Checkpoint 03 - Known limitation](evals/CHECKPOINT_03.md#known-limitation)** - The tracker can present suggestions as unflagged tasks. Check every card before sharing. Private MVP usability testing proceeds with the current prompts and architecture. Further investigation is deferred to version 2.0.
 
 **Checkpoint 02** - [Performance by input length](evals/checkpoint-02-tokens/README.md). The provisional operating boundary is **10,000 input tokens inclusive**. Longer inputs remain exploratory.

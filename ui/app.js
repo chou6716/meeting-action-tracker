@@ -23,6 +23,41 @@ const action = (p, cls, text, fn) => {
 
 const title = () => get("mtitle").value.trim() || "Untitled meeting"
 
+let estimatedCost = "", actualCost = null, extractionMs = null
+
+function dollars(value) {
+  return value === 0 ? "$0.00" : value < 0.0001 ? "<$0.0001" :
+    "$" + value.toFixed(4).replace(/0$/, "")
+}
+
+function validCost(value) {
+  return Number.isFinite(value) && value >= 0
+}
+
+function showCost() {
+  const nav = get("phase")
+  const reviewStage = !get("workspace").hidden
+  nav.querySelector(".metrics")?.remove()
+  if (!reviewStage && (get("entry").hidden || !notes.value.trim())) return
+  const metrics = make(nav, "div", "metrics", "")
+  if (reviewStage) {
+    const time = make(metrics, "div", "time", "")
+    make(time, "span", "", "Extraction time")
+    const duration = extractionMs === null ? "Unavailable" :
+      extractionMs < 100 && extractionMs > 0 ? "<0.1 s" : (extractionMs / 1000).toFixed(1) + " s"
+    make(time, "b", "", duration)
+    time.title = "Time from starting extraction to receiving results, including network time."
+  }
+  const group = make(metrics, "div", "cost", "")
+  group.setAttribute("aria-live", "polite")
+  const label = reviewStage ? "Actual extraction cost" : "Estimated extraction cost"
+  make(group, "span", "", label)
+  const price = reviewStage ? (validCost(actualCost) ? dollars(actualCost) : "Unavailable") : estimatedCost
+  make(group, "b", "", price)
+  group.title = reviewStage ? "USD from recorded token usage at configured rates. Your invoice may differ." :
+    "Estimated USD for this meeting. Actual cost can fall outside the range."
+}
+
 function phase(i) {
   const nav = get("phase");
   nav.replaceChildren();
@@ -30,6 +65,7 @@ function phase(i) {
     if (j) make(nav, "span", "", "›")
     make(nav, i === j ? "b" : "span", "", (j + 1) + "  " + s)
   })
+  showCost()
 }
 
 function screen(i) {
@@ -74,30 +110,65 @@ const saved = {
   }]
 }
 
+// Build the source text once per review. Shared endpoints let overlapping
+// evidence use the same text without inserting duplicate passages.
+let references = new WeakMap()
+let highlighted = []
+function prepareTranscript() {
+  references = new WeakMap()
+  highlighted = []
+  const ranges = new Map()
+  const edges = new Set([0, original.length])
+  for (const card of [...cards, ...questions, ...removed.map(r => r.c)]) {
+    const spans = []
+    for (const quote of card.evidence) {
+      if (!quote) continue
+      const start = original.indexOf(quote)
+      if (start < 0) continue
+      const end = start + quote.length
+      edges.add(start)
+      edges.add(end)
+      spans.push([start, end])
+    }
+    ranges.set(card, spans)
+  }
+  const body = document.createElement("div")
+  body.className = "speech"
+  const offsets = [...edges].sort((a, b) => a - b)
+  const positions = new Map(offsets.map((offset, i) => [offset, i]))
+  const segments = []
+  for (const [card, spans] of ranges) {
+    const matches = new Set()
+    for (const [start, end] of spans) {
+      for (let i = positions.get(start); i < positions.get(end); i++) {
+        segments[i] ??= document.createElement("span")
+        matches.add(i)
+      }
+    }
+    references.set(card, [...matches].sort((a, b) => a - b).map(i => segments[i]))
+  }
+  for (let i = 0; i + 1 < offsets.length; i++) {
+    const text = original.slice(offsets[i], offsets[i + 1])
+    if (segments[i]) segments[i].textContent = text
+    body.append(segments[i] || text)
+  }
+  talk.replaceChildren(body)
+  talk.scrollTop = 0
+}
+
 function focusCard(c) {
   chosen = c
-  for (const row of items.children) row.classList.toggle("active", row.card === c)
-  const spans = []
-  for (const quote of c?.evidence || []) {
-    const i = original.indexOf(quote)
-    if (quote && i >= 0) spans.push([i, i + quote.length])
+  for (const row of items.children) row.classList.toggle("active", !!c && row.card === c)
+  const matches = references.get(c) || []
+  if (highlighted !== matches) {
+    for (const node of highlighted) node.classList.remove("lit")
+    for (const node of matches) node.classList.add("lit")
+    highlighted = matches
   }
-  spans.sort((a, b) => a[0] - b[0])
-  get("warn").hidden = !c || !!spans.length
-  get("ref").textContent = spans.length ? (c.question ? "Review question" : "Source for task " + c.id) :
-    ""
-  const body = make(document.createDocumentFragment(), "div", "speech", "")
-  let pos = 0
-  for (const [a, b] of spans) {
-    if (b <= pos) continue
-    if (a > pos) body.append(original.slice(pos, a))
-    make(body, "mark", "lit", original.slice(Math.max(pos, a), b))
-    pos = b
-  }
-  body.append(original.slice(pos))
-  talk.replaceChildren(body)
-  const mark = body.querySelector("mark")
-  if (mark) talk.scrollTop = mark.offsetTop - talk.clientHeight * .35
+  get("warn").hidden = !c || !!matches.length
+  const label = matches.length ? (c.question ? "Review question" : "Source for task " + c.id) : ""
+  if (get("ref").textContent !== label) get("ref").textContent = label
+  if (matches.length) talk.scrollTop = matches[0].offsetTop - talk.clientHeight * .35
 }
 
 function showQuestions() {
@@ -106,6 +177,7 @@ function showQuestions() {
   for (const q of questions) {
     const box = make(items, "article", "notice", "")
     box.card = q
+    box.onclick = () => focusCard(q)
     action(box, "task", q.question, () => focusCard(q))
     const tools = make(box, "div", "tools", "")
     action(tools, "", "Edit", () => {
@@ -137,8 +209,8 @@ function paint() {
   const included = cards.length - pending
   get("ready").textContent = included + " resolved " + (included === 1 ? "task" : "tasks") + " included"
   get("excluded").textContent = pending + " pending " + (pending === 1 ? "task" : "tasks") +
-    " will be excluded." + (removed.length ? " · " + removed.length + " removed" : "")
-  get("summary").disabled = !included || !!editing
+    (pending ? " listed separately in the export." : ".") + (removed.length ? " · " + removed.length + " removed (included in export)" : "")
+  get("summary").disabled = (!cards.length && !questions.length && !removed.length) || !!editing
   get("summary").textContent = "Preview export →"
   root.querySelector("main").hidden = false
   root.querySelector("footer").hidden = false
@@ -260,28 +332,33 @@ get("summary").onclick = () => {
   const info = ["mdate", "mwho", "mdept", "mpeople"].map(id => get(id).value.trim()).filter(Boolean)
     .join(" · ")
   make(sheet, "small", "", info)
-  make(sheet, "p", "", "Confirmed action items")
-  const table = make(sheet, "div", "", "")
-  const entries = [
-    ["Task", "Owner", "Deadline"], ...cards.filter(c => c.done).map(c => [c.task, c.owner ||
-      "Unassigned", c.deadline || "No deadline"
-    ])
-  ]
-  for (const row of entries) {
-    const line = make(table, "div", "entry", "")
-    for (const value of row) make(line, "span", "", value)
+  const lines = [title() + " · Meeting follow-up", info]
+  const removedItems = removed.map(({list, c}) => list === cards ? c :
+    {task: "Question – " + c.question, owner: "—", deadline: "—"})
+  function taskSection(entries, heading, cls) {
+    const rows = entries.map(c =>
+      [c.task, c.owner || "Unassigned", c.deadline || "No deadline"])
+    if (!rows.length) return
+    const section = make(sheet, "div", cls, "")
+    make(section, "h3", "", heading)
+    const table = make(section, "div", "", "")
+    for (const row of [["Task", "Owner", "Deadline"], ...rows]) {
+      const line = make(table, "div", "entry", "")
+      for (const value of row) make(line, "span", "", value)
+    }
+    lines.push("", heading, ...rows.map((r, i) => (i + 1) + ". " + r.join(" · ")))
   }
+  taskSection(cards.filter(c => c.done), "Confirmed action items", "confirmed")
   if (questions.length) {
-    make(sheet, "strong", "", "Outstanding questions");
+    make(sheet, "h3", "", "Outstanding questions")
     for (const q of questions) make(sheet, "p", "", q.question)
+    lines.push("", "Outstanding questions", ...questions.map(q => q.question))
   }
-  make(sheet, "p", "", "Prepared with AI assistance. Only tasks marked resolved are included.")
+  taskSection(removedItems, "Removed items", "removed")
+  taskSection(cards.filter(c => !c.done), "Unresolved items", "unresolved")
+  make(sheet, "p", "", "Prepared with AI assistance.")
   const tools = make(sheet, "div", "tools", "")
-  const text = [title() + " · Meeting follow-up", info, "Confirmed action items", ...entries.slice(1)
-    .map((r, i) => (i + 1) + ". " + r.join(" · ")), ...(questions.length ? ["Outstanding questions",
-      ...questions.map(q => q.question)
-    ] : []), "Prepared with AI assistance."
-  ].join(String.fromCharCode(10))
+  const text = [...lines, "", "Prepared with AI assistance."].join("\n")
   const copy = action(tools, "primary", "Copy follow-up", async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -315,11 +392,12 @@ get("summary").onclick = () => {
       try {
         const data = {
           ...metadata(),
-          items: cards.filter(c => c.done).map(c => ({
+          items: [...cards, ...removedItems].map((c, i) => ({
             task: c.task,
             owner: c.owner,
             deadline: c.deadline,
-            resolved: true
+            removed: i >= cards.length,
+            resolved: i < cards.length && c.done
           })),
           questions: questions.map(q => q.question)
         }
@@ -379,7 +457,13 @@ function setup(useDemo) {
   customPeople = false
   notes.value = useDemo ? demo.join("\n\n") : ""
   sample = useDemo
+  actualCost = null
+  extractionMs = null
   cards = null
+  highlighted = []
+  references = new WeakMap()
+  talk.replaceChildren()
+  removed = []
   previous = ""
   dirty = false
   original = ""
@@ -387,6 +471,34 @@ function setup(useDemo) {
   error()
   count()
   screen(0)
+}
+const resetDialog = get("resetDialog")
+get("resetSession").onclick = () => {
+  if (running) return
+  resetDialog.returnValue = "cancel"
+  resetDialog.showModal()
+}
+resetDialog.onclose = () => {
+  if (resetDialog.returnValue !== "reset" || running) return
+  // Only forget this tracker's fingerprints. Saved files and folder access are independent.
+  extracted.clear()
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith("tracker:extracted:")) sessionStorage.removeItem(key)
+    }
+  } catch { /* Storage can be disabled. */ }
+  dirty = false
+  chosen = editing = null
+  questions = []
+  filter.value = "All"
+  output.hidden = historyPanel.hidden = true
+  for (const node of [talk, items, output, get("archive"), get("reviewtitle"), get("source"),
+      get("ready"), get("excluded"), get("progress"), get("total")]) node.replaceChildren()
+  get("file").value = ""
+  get("undo").disabled = true
+  storage.textContent = folder ? "Connected · " + folder.name : "Session only"
+  setup(false)
+  get("mtitle").focus()
 }
 get("sample").onclick = () => setup(true)
 get("new").onclick = () => setup(false)
@@ -411,11 +523,13 @@ function count() {
   const version = ++countVersion,
     transcript = notes.value.trim()
   clearTimeout(timer)
+  estimatedCost = sample ? "$0.00" : "Calculating..."
+  showCost()
   get("resume").hidden = !cards
   get("mode").textContent = sample ? "Saved sample" : "Live mode"
   get("disclosure").textContent = sample ? "Saved example · No API calls" :
     "Live extraction sends the transcript to OpenAI and uses API credits."
-  get("run").textContent = sample ? "Extract action items →" : "Extract with OpenAI →"
+  get("run").textContent = sample ? "Extract action items →" : "Extract"
   get("run").disabled = !transcript || !sample
   get("download").disabled = !cards || transcript !== original
   get("tokens").textContent = "Counting tokens…"
@@ -424,11 +538,17 @@ function count() {
     try {
       const r = await post("/token-count", {
         transcript,
-        include_participants: true
+        include_participants: true, include_cost: !sample
       })
       const data = await r.json()
       if (version !== countVersion) return
       if (!r.ok) throw Error()
+      if (!sample) {
+        const range = data.cost_range_usd
+        estimatedCost = validCost(range?.low) && validCost(range.high) && range.high >= range.low ?
+          dollars(range.low) + "\u2013" + dollars(range.high) : "Unavailable"
+        showCost()
+      }
       get("tokens").textContent = data.input_tokens.toLocaleString() + " input tokens"
       get("warning").hidden = !data.over_limit
       if (!customPeople) {
@@ -439,7 +559,10 @@ function count() {
       if (cards && original === transcript && !get("workspace").hidden) get("source").textContent =
         get("tokens").textContent
     } catch {
-      if (version === countVersion) get("tokens").textContent = "Token count unavailable"
+      if (version !== countVersion) return
+      get("tokens").textContent = "Token count unavailable"
+      if (!sample) estimatedCost = "Unavailable"
+      showCost()
     }
   }, 200)
 }
@@ -509,23 +632,70 @@ async function extract(transcript) {
 }
 
 function resetReview() {
+  prepareTranscript()
   chosen = null
   editing = null
-  removed = []
   filter.value = "All"
   items.scrollTop = 0
   review()
 }
+// Remember only fingerprints in this tab, never transcript text in web storage.
+const extracted = new Set()
+async function transcriptKey(text) {
+  const normalized = text.trim().replace(/\s+/g, " ")
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized))
+  return "tracker:extracted:" + Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("")
+}
+
+function remember(key) {
+  extracted.add(key)
+  try { sessionStorage.setItem(key, "1") } catch { /* Memory still works. */ }
+}
+
+function alreadyExtracted(key) {
+  if (extracted.has(key)) return true
+  try { return sessionStorage.getItem(key) === "1" } catch { return false }
+}
+
+function approveExtraction(repeat) {
+  const dialog = get("repeat")
+  get("repeatTitle").textContent = repeat ? "Extract this transcript again?" : "OpenAI API charges apply"
+  get("repeatMessage").textContent =
+    (repeat ? "This transcript has already been processed. " : "") +
+    (sample ? "This saved sample is free." :
+      repeat ? "Sending it to OpenAI again may incur additional API charges." :
+        "This will send your transcript to OpenAI and use your paid API credits.") +
+    (dirty ? " Unsaved changes to the current review will be lost." : "")
+  get("chargeEstimate").hidden = sample
+  get("chargeRange").textContent = sample ? "" : estimatedCost
+  get("chargeNote").hidden = sample || !estimatedCost.startsWith("$")
+  get("approveExtraction").textContent = repeat ? "Extract again" : "Confirm extraction"
+  dialog.returnValue = "cancel"
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "approve"), {once: true})
+    dialog.showModal()
+  })
+}
+
 get("run").onclick = async () => {
   if (running) return
-  if (!sample && !confirm("Send this transcript to OpenAI? API charges apply.")) return
-  if (dirty && !confirm("Start another review? Unsaved edits to the old review will be lost."))
-    return
+  const transcript = notes.value.trim()
+  if (!transcript) return
   running = true
-  error()
   try {
-    const transcript = notes.value.trim()
+    const key = await transcriptKey(transcript)
+    if (transcript !== notes.value.trim()) return
+    const repeat = alreadyExtracted(key)
+    if (!sample || repeat) {
+      if (!await approveExtraction(repeat)) return
+    } else if (dirty && !confirm("Start another review? Unsaved edits to the old review will be lost.")) {
+      return
+    }
+    if (transcript !== notes.value.trim()) return
+    error()
+    const started = performance.now()
     const result = sample ? saved : await extract(transcript)
+    const duration = sample ? 0 : performance.now() - started
     const next = result.actions.map((a, i) => ({
       id: i + 1,
       task: a.task,
@@ -548,6 +718,10 @@ get("run").onclick = async () => {
     ]
     if (Object.keys(result.question_warnings || {}).length) error(
       "Some questions lacked verified evidence. Check the transcript for unresolved issues.")
+    remember(key)
+    extractionMs = duration
+    actualCost = sample ? 0 : validCost(result.extraction_usd) ? result.extraction_usd : null
+    removed = []
     cards = next
     original = transcript
     fileName = null
@@ -581,9 +755,12 @@ function download(blob, name) {
 function snapshot() {
   return JSON.stringify({
     version: 1,
+    extraction_usd: actualCost,
+    extraction_ms: extractionMs,
     meeting: metadata(),
     transcript: original,
     cards,
+    removed: removed.map(({list, c, index}) => ({kind: list === cards ? "task" : "question", c, index})),
     questions
   })
 }
@@ -632,12 +809,17 @@ addEventListener("beforeunload", e => {
 function validate(data) {
   const validText = s => typeof s === "string"
   const evidence = c => Array.isArray(c.evidence) && c.evidence.every(validText)
+  const task = c => [c.task, c.owner, c.deadline, c.note].every(validText) && c.task.trim() &&
+    Number.isSafeInteger(c.id) && typeof c.done === "boolean" && evidence(c)
+  const question = q => validText(q.question) && evidence(q)
+  data.removed ??= []
   if (data.version !== 1 || !validText(data.transcript) || !data.transcript.trim() ||
     !Object.keys(ids).every(k => validText(data.meeting[k])) ||
-    !Array.isArray(data.cards) || !data.cards.every(c => [c.task, c.owner, c.deadline, c.note].every(
-        validText) && c.task.trim() &&
-      Number.isSafeInteger(c.id) && typeof c.done === "boolean" && evidence(c)) ||
-    !Array.isArray(data.questions) || !data.questions.every(q => validText(q.question) && evidence(q)))
+    !Array.isArray(data.cards) || !data.cards.every(task) ||
+    !Array.isArray(data.questions) || !data.questions.every(question) ||
+    !Array.isArray(data.removed) || !data.removed.every(r =>
+      Number.isSafeInteger(r.index) && r.index >= 0 &&
+      (r.kind === "task" ? task(r.c) : r.kind === "question" && question(r.c))))
     throw Error()
   return data
 }
@@ -654,8 +836,14 @@ async function openMeeting(file, name = null) {
     customPeople = true
     original = notes.value = data.transcript
     sample = original === demo.join("\n\n")
+    extractionMs = validCost(data.extraction_ms) ? data.extraction_ms : null
+    remember(await transcriptKey(original))
+    actualCost = validCost(data.extraction_usd) ? data.extraction_usd : null
     cards = data.cards
     questions = data.questions
+    removed = data.removed.map(({kind, c, index}) => ({
+      list: kind === "task" ? cards : questions, c, index
+    }))
     fileName = name
     previous = snapshot()
     dirty = false
