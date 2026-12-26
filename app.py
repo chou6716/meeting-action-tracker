@@ -357,7 +357,7 @@ def home():
     return send_file(ROOT / "ui" / "index.html")
 
 
-PROVISIONAL_TOKEN_LIMIT = 10_000
+PROVISIONAL_TOKEN_LIMIT = 7_000
 
 
 @app.post("/token-count")
