@@ -4,7 +4,7 @@
 
 **[Checkpoint 03 - Known limitation](evals/CHECKPOINT_03.md#known-limitation)** - The tracker can present suggestions as unflagged tasks. Check every card before sharing. Private MVP usability testing proceeds with the current prompts and architecture. Further investigation is deferred to version 2.0.
 
-**Checkpoint 02** - [Performance by input length](evals/checkpoint-02-tokens/README.md). The app now recommends **7,000 input tokens or fewer**. Longer transcripts trigger a warning and can still be submitted. The historical 10,000-token benchmark remains unchanged.
+**Checkpoint 02** - [Performance by input length](evals/checkpoint-02-tokens/README.md). The app now recommends **5,000 input tokens or fewer**. Longer transcripts trigger a warning and can still be submitted. The historical 10,000-token benchmark remains unchanged.
 
 **Private MVP - User Mode.** Follow [setup](RUN.md) and [the review walkthrough](START.md). The local app opens with a saved example. The [developer lab](RUN.md#developer-lab) runs separately and is excluded from the user package. The historical probes below are separate offline experiments.
 

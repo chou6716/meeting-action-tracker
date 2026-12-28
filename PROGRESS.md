@@ -22,7 +22,7 @@ Synthetic dialogue used authored commitment turns. This measures performance on 
 
 **[Checkpoint 03 - Known limitation](evals/CHECKPOINT_03.md#known-limitation)** - The tracker can present suggestions as unflagged tasks. Check every card before sharing. Private MVP usability testing proceeds with the current prompts and architecture. Further investigation is deferred to version 2.0.
 
-[Token-length regression](evals/checkpoint-02-tokens/README.md) - the current recommendation is 7,000 input tokens. Above that, the app warns and still allows extraction. The previous 10,000-token recommendation remains in historical reports. The 5,000-token routing switch and runtime limits are unchanged.
+[Token-length regression](evals/checkpoint-02-tokens/README.md) - the current recommendation is 5,000 input tokens. Above that, the app warns and still allows extraction. The previous 10,000-token recommendation remains in historical reports. The 5,000-token routing switch and runtime limits are unchanged.
 
 The selected architecture uses GPT-6.1 Terra for duplicate review at cosine >= 0.35. We chose 0.35 over 0.40 to give Terra a chance to catch borderline duplicates in new meetings. The extra 23 pairs in the replay cost additional review work with no observed gain in duplicate coverage. Passing the threshold sends a compatible pair for review and never authorizes a merge by itself. SOL field review and recovery are unchanged. The frozen RC1 results still describe Luna at 0.75.
 

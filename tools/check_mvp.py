@@ -103,14 +103,14 @@ def user_review(page, url):
     page.locator("#back").click()
     page.locator("#new").click()
     # The offline browser fixture counts one character per simulated token.
-    expect(page.get_by_text("Recommended maximum 7,000", exact=True)).to_be_visible()
-    for count in (6999, 7000, 7001, 7000):
+    expect(page.get_by_text("Recommended maximum 5,000", exact=True)).to_be_visible()
+    for count in (4999, 5000, 5001, 5000):
         page.locator("#notes").fill("x" * count)
         expect(page.locator("#tokens")).to_have_text(f"{count:,} input tokens")
         warning = page.locator("#warning")
-        if count > 7000:
+        if count > 5000:
             expect(warning).to_be_visible()
-            expect(warning).to_contain_text("Above 7,000 tokens")
+            expect(warning).to_contain_text("Above 5,000 tokens")
         else:
             expect(warning).to_be_hidden()
         expect(page.locator("#run")).to_be_enabled()

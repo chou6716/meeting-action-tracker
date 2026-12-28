@@ -13,10 +13,10 @@ class TokenCountTests(unittest.TestCase):
 
     @patch("requests.post", side_effect=AssertionError("Unexpected provider call"))
     def test_boundary(self, post):
-        for n in (0, 6999, 7000, 7001):
+        for n in (0, 4999, 5000, 5001):
             with self.subTest(n=n), patch.object(app.shadow, "count_tokens", return_value=n):
                 self.assertEqual(self.count("notes").get_json(),
-                                 dict(input_tokens=n, limit=7000, over_limit=n > 7000))
+                                 dict(input_tokens=n, limit=5000, over_limit=n > 5000))
         post.assert_not_called()
 
     def test_unavailable(self):

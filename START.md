@@ -2,7 +2,7 @@
 
 Extract the ZIP and start the app using the instructions below.
 
-For best results, keep transcripts to 7,000 input tokens or fewer. Above 7,000, the app shows a warning and still lets you extract tasks.
+For best results, keep transcripts to 5,000 input tokens or fewer. Above 5,000, the app shows a warning and still lets you extract tasks.
 
 Open [User Mode](http://127.0.0.1:56118/) after starting the server. Select **Extract action items** on the saved sample to try the workflow without credentials or API charges. For a new meeting, enter the details and paste a transcript. Speaker labels suggest participants. Edit them as needed. Live extraction requires confirmation and a server-side key.
 
