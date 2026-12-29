@@ -7,7 +7,7 @@ Use Python 3.10+ and Git. From a new machine, clone the project directly.
 ```sh
 git clone https://github.com/chou6716/meeting-action-tracker.git
 cd meeting-action-tracker
-git switch feature/mvp-user-mode
+git switch --detach portfolio-freeze-01
 python -m venv .venv
 ```
 

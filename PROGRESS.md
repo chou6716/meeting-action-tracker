@@ -1,10 +1,10 @@
 # Development handoff
 
-**[Private MVP release candidate v1.0.0-rc.2](RELEASE_CANDIDATE.md)** includes the local app, evaluation results, financial dashboard and Excel model.
+**[Portfolio freeze 01](PORTFOLIO_FREEZE.md)** covers the private local MVP, the 5,000-token warning, evaluation evidence, financial model and [both presentations](presentations/). Hosted deployment is deferred.
 
 The local web app and two-extractor workflow are implemented. Start with [setup](RUN.md), [the architecture](PROJECT.md#current-system-design) and [the recovery comparison](evals/SOL_RECOVERY.md). Earlier lessons in the project plan describe the build sequence. The current app always uses two extractors in live mode.
 
-## User Mode on feature/mvp-user-mode
+## User Mode
 
 The local app now opens in User Mode. Review starts with all cards pending. People can check evidence, edit, remove and resolve tasks, review questions and export a follow-up. Folder access is opt-in. See [the local workflow](START.md). The consumer server has no lab route. The separate developer process opens directly on loopback without credentials and is excluded from the user ZIP. Prompts, model routing and evaluation thresholds are unchanged.
 

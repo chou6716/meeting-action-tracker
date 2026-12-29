@@ -1,6 +1,6 @@
 # Meeting Action Tracker
 
-**[Private MVP release candidate v1.0.0-rc.2](RELEASE_CANDIDATE.md)** includes the local app, evaluation results, financial dashboard and Excel model.
+**[Portfolio freeze 01](PORTFOLIO_FREEZE.md)** covers the private local MVP, the 5,000-token warning, evaluation evidence, financial model and [both presentations](presentations/). Hosted deployment is deferred.
 
 **[Checkpoint 03 - Known limitation](evals/CHECKPOINT_03.md#known-limitation)** - The tracker can present suggestions as unflagged tasks. Check every card before sharing. Private MVP usability testing proceeds with the current prompts and architecture. Further investigation is deferred to version 2.0.
 
